@@ -46,8 +46,8 @@ export default async function KamarPage() {
 
   return (
     <main className="px-4 pt-6">
-    <StaggerContainer className="flex flex-col gap-6">
-      <StaggerItem>
+    <StaggerContainer className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+      <StaggerItem className="lg:col-span-2">
       <header>
         <p className="t-overline text-fg-secondary">Kamar {penghuni.no_kamar}</p>
         <h1 className="t-h1 mt-1">Halo, {penghuni.nama.split(" ")[0]}</h1>

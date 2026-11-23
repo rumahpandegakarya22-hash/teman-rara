@@ -29,13 +29,13 @@ export default async function PapanInformasiPage() {
       <BackgroundBeranda />
       {/* Item 9 — hero-stagger: seksi beranda muncul beruntun saat mount. */}
       <main className="relative z-10 px-4 pt-4">
-      <StaggerContainer>
-        <StaggerItem>
+      <StaggerContainer className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-8">
+        <StaggerItem className="lg:col-span-2">
           <AuthHeader />
         </StaggerItem>
         <UpdateWatcher />
 
-        <StaggerItem>
+        <StaggerItem className="lg:col-span-2">
           <header className="mb-8">
             <p className="t-overline text-fg-secondary">Kost Tiga Dara</p>
             <h1 className="t-h1 mt-1">Papan Informasi</h1>
@@ -47,19 +47,19 @@ export default async function PapanInformasiPage() {
           </header>
         </StaggerItem>
 
-        <StaggerItem>
+        <StaggerItem className="lg:col-span-2">
           <NotificationOptIn />
         </StaggerItem>
 
         {login && aduanTerakhir && (
-          <StaggerItem>
+          <StaggerItem className="lg:col-span-2">
             <PengaduanProgress aduan={aduanTerakhir} />
           </StaggerItem>
         )}
 
         {/* Calon penghuni: daftar tanpa perlu punya akun. */}
         {!login && (
-          <StaggerItem>
+          <StaggerItem className="lg:col-span-2">
             <Link
               href="/pendaftaran"
               className="btn-anim mb-8 flex items-center gap-3 rounded-lg border border-action bg-raised/80 p-5 elev-1"

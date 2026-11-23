@@ -28,7 +28,7 @@ export default function InstallPrompt() {
   };
 
   return (
-    <div className="fixed inset-x-4 bottom-[92px] z-50 mx-auto max-w-[688px] rounded-lg border border-line bg-raised p-5 elev-3">
+    <div className="fixed inset-x-4 bottom-[92px] z-50 mx-auto max-w-[688px] lg:bottom-6 lg:left-64 lg:right-6 lg:ml-0 lg:max-w-[520px] rounded-lg border border-line bg-raised p-5 elev-3">
       <div className="flex items-start gap-3">
         <Download size={24} className="mt-1 shrink-0 text-action" aria-hidden />
         <div className="flex-1">

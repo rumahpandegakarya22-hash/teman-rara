@@ -40,8 +40,8 @@ export default async function ProfilPage() {
 
   return (
     <main className="px-4 pt-6">
-    <StaggerContainer className="flex flex-col gap-8">
-      <StaggerItem>
+    <StaggerContainer className="flex flex-col gap-8 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
+      <StaggerItem className="lg:col-span-2">
       <header className="flex items-center gap-4">
         <span
           aria-hidden

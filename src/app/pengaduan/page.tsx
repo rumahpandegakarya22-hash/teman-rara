@@ -33,8 +33,8 @@ export default async function PengaduanPage({
 
   return (
     <main className="px-4 pt-6">
-    <StaggerContainer className="flex flex-col gap-6">
-      <StaggerItem>
+    <StaggerContainer className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+      <StaggerItem className="lg:col-span-2">
       <header className="flex items-start justify-between gap-4">
         <div>
           <h1 className="t-h1">Pengaduan</h1>
@@ -111,7 +111,7 @@ export default async function PengaduanPage({
 
       {masukan.length > 0 && (
         <StaggerItem>
-        <section className="mb-24">
+        <section className="mb-24 lg:mb-0">
           <h2 className="t-h3 mb-3">Saran &amp; Kritik</h2>
           {/* Tidak bisa diklik: berbeda dari pengaduan, masukan tidak punya alur
               penanganan untuk dipantau — isinya sudah seluruhnya di kartu ini. */}

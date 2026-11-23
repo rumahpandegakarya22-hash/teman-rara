@@ -5,7 +5,7 @@ import "./globals.css";
 import BottomNav from "@/components/bottom-nav";
 import InstallPrompt from "@/components/install-prompt";
 import MotionProvider from "@/components/motion-provider";
-import PageTransition from "@/components/page-transition";
+import AppShell from "@/components/app-shell";
 import ServiceWorkerRegistrar from "@/components/service-worker-registrar";
 
 export const metadata: Metadata = {
@@ -49,9 +49,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ClerkProvider localization={idID} appearance={{ variables: clerkVariables }}>
           <MotionProvider>
             <ServiceWorkerRegistrar />
-            <div className="mx-auto min-h-dvh w-full max-w-[720px] pb-24">
-              <PageTransition>{children}</PageTransition>
-            </div>
+            <AppShell>{children}</AppShell>
             <InstallPrompt />
             <BottomNav />
           </MotionProvider>
