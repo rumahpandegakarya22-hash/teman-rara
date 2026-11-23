@@ -4,9 +4,8 @@ import { motion, type Variants } from "motion/react";
 
 const container: Variants = {
   hidden: {},
-  // Jeda 0.5s sebelum item pertama muncul supaya intro terasa lebih tenang,
-  // lalu 0.05s antar item, urut atas ke bawah.
-  show: { transition: { staggerChildren: 0.05, delayChildren: 0.5 } },
+  // Jeda singkat: konten harus terasa langsung ada, bukan menunggu intro. Item muncul beruntun 0.04s.
+  show: { transition: { staggerChildren: 0.04, delayChildren: 0.05 } },
 };
 
 const item: Variants = {

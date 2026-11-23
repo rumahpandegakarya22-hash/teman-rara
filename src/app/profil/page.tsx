@@ -24,7 +24,8 @@ export default async function ProfilPage() {
   const { penghuni } = sesi;
 
   const [user, [preferensi]] = await Promise.all([
-    currentUser(),
+    // Panggilan jaringan ke Clerk; hanya perlu kalau email belum ada di data kost.
+    penghuni.email ? Promise.resolve(null) : currentUser(),
     db
       .select({
         push: trNotificationPreference.push_enabled,

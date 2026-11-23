@@ -1,6 +1,7 @@
 import "server-only";
 import { auth } from "@clerk/nextjs/server";
-import { and, desc, eq, isNull, lt, sql } from "drizzle-orm";
+import { cache } from "react";
+import { and, desc, eq, isNull, lt, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import {
   activeTenant,
@@ -13,9 +14,33 @@ import {
 } from "@/db/schema";
 import { hariIniWIB } from "@/lib/waktu";
 
+type Tenant = typeof activeTenant.$inferSelect;
+type Kamar = typeof kamar.$inferSelect;
+type Wifi = typeof trKamarWifi.$inferSelect;
+
+// Bentuk yang sama dengan hasil inner join active_tenant + kamar + left join wifi.
+export type Penghuni = {
+  id_penghuni: string;
+  nama: Tenant["nama_lengkap"];
+  no_hp: Tenant["no_hp"];
+  email: Tenant["email"];
+  tanggal_masuk: Tenant["tanggal_masuk"];
+  id_kamar: Kamar["id_kamar"];
+  no_kamar: Kamar["no_kamar"];
+  tipe_kamar: Kamar["tipe_kamar"];
+  harga_bulan: Kamar["harga_bulan"];
+  harga_3bulan: Kamar["harga_3bulan"];
+  harga_6bulan: Kamar["harga_6bulan"];
+  harga_9bulan: Kamar["harga_9bulan"];
+  harga_tahun: Kamar["harga_tahun"];
+  fasilitas: Kamar["fasilitas"];
+  wifi_ssid: Wifi["username"] | null;
+  wifi_password: Wifi["password"] | null;
+};
+
 export type SesiPenghuni =
   | { status: "tamu" | "belum_klaim" | "berakhir"; penghuni: null }
-  | { status: "aktif"; penghuni: NonNullable<Awaited<ReturnType<typeof cariPenghuni>>> };
+  | { status: "aktif"; penghuni: Penghuni };
 
 /**
  * Satu-satunya penentu status penghuni. Halaman tidak boleh punya kriteria
@@ -25,42 +50,28 @@ export type SesiPenghuni =
  *
  * "berakhir" mencakup penghuni yang sudah check-out (trigger existing menghapus
  * baris active_tenant) maupun data kamar yang tidak lagi lengkap.
+ *
+ * Akun dan data penghuni diambil dalam SATU query (round trip ke Turso mahal),
+ * dan di-cache per request supaya pemanggilan berulang tidak query ulang.
  */
-export async function getSesiPenghuni(): Promise<SesiPenghuni> {
+export const getSesiPenghuni = cache(async (): Promise<SesiPenghuni> => {
   // Bypass login KHUSUS dev lokal — butuh DUA syarat sekaligus, dan `NODE_ENV`
   // di Vercel selalu 'production' sehingga variabel yang tak sengaja terbawa ke
   // sana tetap mati. Akun yang dipakai diambil dari tr_account sungguhan supaya
   // yang tampil data asli, bukan penghuni karangan.
   if (process.env.NODE_ENV !== "production" && process.env.DEV_BYPASS_AUTH === "1") {
-    const [akunDev] = await db
-      .select({ id_penghuni: trAccount.id_penghuni })
-      .from(trAccount)
-      .where(isNull(trAccount.revoked_at))
-      .limit(1);
-    if (!akunDev) return { status: "belum_klaim", penghuni: null };
-    const p = await cariPenghuni(akunDev.id_penghuni);
-    return p ? { status: "aktif", penghuni: p } : { status: "berakhir", penghuni: null };
+    return cariSesi(isNull(trAccount.revoked_at));
   }
 
   const { userId } = await auth();
   if (!userId) return { status: "tamu", penghuni: null };
+  return cariSesi(eq(trAccount.clerk_user_id, userId));
+});
 
-  const [akun] = await db
-    .select({ id_penghuni: trAccount.id_penghuni, revoked_at: trAccount.revoked_at })
-    .from(trAccount)
-    .where(eq(trAccount.clerk_user_id, userId))
-    .limit(1);
-
-  if (!akun) return { status: "belum_klaim", penghuni: null };
-  if (akun.revoked_at) return { status: "berakhir", penghuni: null };
-
-  const penghuni = await cariPenghuni(akun.id_penghuni);
-  return penghuni ? { status: "aktif", penghuni } : { status: "berakhir", penghuni: null };
-}
-
-async function cariPenghuni(idPenghuni: string) {
+async function cariSesi(kondisi: SQL | undefined): Promise<SesiPenghuni> {
   const [row] = await db
     .select({
+      revoked_at: trAccount.revoked_at,
       id_penghuni: activeTenant.id_penghuni,
       nama: activeTenant.nama_lengkap,
       no_hp: activeTenant.no_hp,
@@ -78,14 +89,19 @@ async function cariPenghuni(idPenghuni: string) {
       wifi_ssid: trKamarWifi.username,
       wifi_password: trKamarWifi.password,
     })
-    .from(activeTenant)
-    .innerJoin(kamar, eq(kamar.id_kamar, activeTenant.kamar_id))
+    .from(trAccount)
+    .leftJoin(activeTenant, eq(activeTenant.id_penghuni, trAccount.id_penghuni))
+    .leftJoin(kamar, eq(kamar.id_kamar, activeTenant.kamar_id))
     .leftJoin(trKamarWifi, eq(trKamarWifi.id_kamar, kamar.id_kamar))
-    .where(eq(activeTenant.id_penghuni, idPenghuni))
+    .where(kondisi)
     .limit(1);
 
-  if (!row?.id_penghuni) return null;
-  return { ...row, id_penghuni: row.id_penghuni };
+  if (!row) return { status: "belum_klaim", penghuni: null };
+  const { revoked_at, ...penghuni } = row;
+  if (revoked_at || !penghuni.id_penghuni || !penghuni.id_kamar) return { status: "berakhir", penghuni: null };
+
+  // Join kiri membuat tipe kolom nullable; guard di atas menjamin tenant dan kamar ada.
+  return { status: "aktif", penghuni: penghuni as Penghuni };
 }
 
 /** Dipakai route API dan server action yang hanya butuh datanya. */

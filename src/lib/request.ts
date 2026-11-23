@@ -20,7 +20,14 @@ export function getDaftarPengaduan(idPenghuni: string, limit = 30) {
 
 /** Detail pengaduan. Difilter per penghuni supaya id tebakan tidak membocorkan data. */
 export async function getPengaduan(idComplain: string, idPenghuni: string) {
-  const [row] = await db
+  // Foto tidak bergantung pada hasil query utama, jadi diambil bersamaan (satu round trip, bukan dua).
+  const fotoQuery = db
+    .select({ id: trComplainPhoto.id, file_url: trComplainPhoto.file_url })
+    .from(trComplainPhoto)
+    .where(eq(trComplainPhoto.id_complain, idComplain));
+
+  const [[row], foto] = await Promise.all([
+    db
     .select({
       id_complain: tenantComplain.id_complain,
       category: tenantComplain.category,
@@ -34,14 +41,11 @@ export async function getPengaduan(idComplain: string, idPenghuni: string) {
     })
     .from(tenantComplain)
     .where(and(eq(tenantComplain.id_complain, idComplain), eq(tenantComplain.id_penghuni, idPenghuni)))
-    .limit(1);
+    .limit(1),
+    fotoQuery,
+  ]);
 
   if (!row) return null;
-
-  const foto = await db
-    .select({ id: trComplainPhoto.id, file_url: trComplainPhoto.file_url })
-    .from(trComplainPhoto)
-    .where(eq(trComplainPhoto.id_complain, idComplain));
 
   return { ...row, foto };
 }
