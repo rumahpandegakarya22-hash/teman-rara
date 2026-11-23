@@ -117,8 +117,7 @@ Status pengaduan diubah lewat dashboard existing, bukan dari sini.
 
 ## Catatan produksi
 
-- **Migrasi**: jalankan `db/migrations/003_teman_rara.sql` di Turso. Isinya hanya
-  `CREATE TABLE IF NOT EXISTS` dan `INSERT ... ON CONFLICT DO NOTHING`, aman diulang.
+- **Migrasi**: urutan dan cara menjalankan ada di `db/migrations/README.md`.
 - **Clerk**: isi `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` dan `CLERK_SECRET_KEY`.
   Aplikasi operasional sudah memakai Clerk, gunakan instance yang sama.
 - **Web Push**: `npx web-push generate-vapid-keys`, isi `.env`.

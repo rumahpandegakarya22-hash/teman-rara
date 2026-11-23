@@ -1,0 +1,22 @@
+# Migrasi
+
+Nama file tidak diganti karena sudah dipakai skrip dan sudah dijalankan di produksi.
+Urutan dan statusnya:
+
+| File | Isi | Catatan |
+|---|---|---|
+| 003_teman_rara | Tabel inti Teman Rara | Idempoten |
+| 004_pendaftaran | Pendaftaran penghuni baru | |
+| 005_pengingat_jatuh_tempo | Guard pengingat tagihan | |
+| 006_pengajuan | Checkout dan pindah kamar | |
+| 007_nopol | Nopol pendaftar | |
+| 008_nama_kendaraan | Nama kendaraan | Nomor 008 sama dengan file di bawah; keduanya berbeda isi |
+| 008_rate_limit | Rate limit berbasis DB | Dijalankan terpisah dengan `scripts/migrasi.mjs` |
+| 009_kode_klaim | Kode klaim akun | TIDAK DIPAKAI LAGI, jangan dijalankan |
+| 010_cabut_akun_checkout | Trigger cabut akun saat checkout | |
+| (011) | Tidak ada | Nomor dilewati |
+| 012_survey_kontrak | Exit survey, feedback rutin, kontrak | |
+
+Produksi: `node --env-file=.env scripts/migrasi.mjs db/migrations/NNN_nama.sql --ya-ini-produksi`.
+Replika lokal: `npm run db:replika` (daftar file ada di `scripts/setup-replika.mjs`).
+Nomor berikutnya: 013.
