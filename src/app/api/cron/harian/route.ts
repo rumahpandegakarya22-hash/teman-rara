@@ -6,6 +6,28 @@ import { jalankanPengingatJatuhTempo, sinkronStatusPengaduan } from "@/lib/jobs"
 
 export const dynamic = "force-dynamic";
 
+// Error DB/jaringan sesaat (Turso dari Workers) biasanya hilang di percobaan kedua.
+// Job idempoten, jadi aman diulang. Gagal dua kali baru dianggap gagal.
+async function cobaUlang<T>(nama: string, job: () => Promise<T>): Promise<T> {
+  try {
+    return await job();
+  } catch (e) {
+    console.error(`Cron ${nama} gagal, mencoba ulang:`, e);
+    await new Promise((r) => setTimeout(r, 1000));
+    try {
+      return await job();
+    } catch (e2) {
+      console.error(`Cron ${nama} gagal lagi:`, e2);
+      throw e2;
+    }
+  }
+}
+
+function alasanSingkat(e: unknown) {
+  const cause = e instanceof Error && e.cause instanceof Error ? ` <- ${e.cause.message}` : "";
+  return `${e instanceof Error ? e.message : String(e)}${cause}`.slice(0, 250);
+}
+
 /**
  * Menjalankan semua job terjadwal. Nama path "harian" peninggalan Vercel; kini
  * dipanggil tiap 15 menit oleh cron-worker, jadi semua job harus idempoten.
@@ -20,8 +42,8 @@ export async function GET(request: Request) {
 
   // Satu job gagal tidak boleh membatalkan job lain.
   const [tagihan, pengaduan] = await Promise.allSettled([
-    jalankanPengingatJatuhTempo(),
-    sinkronStatusPengaduan(),
+    cobaUlang("pengingat jatuh tempo", jalankanPengingatJatuhTempo),
+    cobaUlang("sinkron pengaduan", sinkronStatusPengaduan),
   ]);
 
   const hasil = {
@@ -37,9 +59,15 @@ export async function GET(request: Request) {
     const gagal = [tagihan.status === "rejected" && "pengingat jatuh tempo", pengaduan.status === "rejected" && "sinkron pengaduan"]
       .filter(Boolean)
       .join(", ");
+    const alasan = [tagihan, pengaduan]
+      .map((r) => (r.status === "rejected" ? alasanSingkat(r.reason) : null))
+      .filter(Boolean)
+      .join(" | ")
+      .replaceAll("<", "&lt;");
     if ((await cobaPakai("alert-cron", 1, 3600)).ok) {
       await kirimTelegram(`<b>Cron Teman Rara gagal</b>
-Job: ${gagal}. Cek Workers Logs.`);
+Job: ${gagal}.
+Penyebab: ${alasan}`);
     }
   }
   return NextResponse.json(hasil, { status: adaGagal ? 500 : 200 });

@@ -71,6 +71,19 @@ describe("GET /api/cron/harian", () => {
     expect(telegram).toHaveBeenCalledTimes(1);
   });
 
+  it("gangguan sesaat: gagal sekali lalu sukses di percobaan ulang tidak memicu alert", async () => {
+    sinkron.mockRejectedValueOnce(new Error("fetch failed")).mockResolvedValue({ ok: 1 });
+    expect((await panggil("Bearer s3cret")).status).toBe(200);
+    expect(sinkron).toHaveBeenCalledTimes(2);
+    expect(telegram).not.toHaveBeenCalled();
+  });
+
+  it("alert menyertakan penyebab asli", async () => {
+    sinkron.mockRejectedValue(new Error("fetch failed"));
+    await panggil("Bearer s3cret");
+    expect(telegram.mock.calls[0][0]).toContain("fetch failed");
+  });
+
   it("sukses tidak mengirim peringatan", async () => {
     await panggil("Bearer s3cret");
     expect(telegram).not.toHaveBeenCalled();
