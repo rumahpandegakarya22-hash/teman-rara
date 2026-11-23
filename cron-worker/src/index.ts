@@ -12,6 +12,10 @@ interface Env {
  * yang sudah ada di aplikasi Next.js, dengan header yang sama seperti dulu.
  */
 export default {
+  // Worker ini hanya untuk jadwal. Kunjungan web (bot, browser) dijawab 404 supaya log tidak penuh error.
+  async fetch() {
+    return new Response("Not found", { status: 404 });
+  },
   async scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil(panggilCronHarian(env, event.scheduledTime));
   },

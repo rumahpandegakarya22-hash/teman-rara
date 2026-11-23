@@ -14,6 +14,8 @@ type Status = "unsupported" | "default" | "granted" | "denied" | "loading";
 export default function NotificationOptIn() {
   const [status, setStatus] = useState<Status>("loading");
 
+  // Izin notifikasi hanya bisa dibaca di browser, jadi harus setelah mount (bukan saat render server).
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (typeof Notification === "undefined" || !("serviceWorker" in navigator)) {
       setStatus("unsupported");
@@ -21,6 +23,7 @@ export default function NotificationOptIn() {
     }
     setStatus(Notification.permission as Status);
   }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   if (status === "unsupported" || status === "loading" || status === "granted") return null;
 

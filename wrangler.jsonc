@@ -17,6 +17,9 @@
   // sumbernya GitHub Variables). Jangan taruh nilai di file ini: repo bisa publik.
   // keep_vars mencegah deploy lokal menghapus variabel yang sudah terpasang.
   "keep_vars": true,
+  // Smart Placement: pindahkan Worker mendekati database Turso (Tokyo) karena tiap
+  // halaman melakukan beberapa query berurutan; ini memangkas latensi ke DB.
+  "placement": { "mode": "smart" },
   // Workers Logs: console.error dari server action dan cron bisa dicari di dashboard.
   "observability": { "enabled": true }
 }

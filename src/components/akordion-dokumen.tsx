@@ -24,13 +24,14 @@ export default function AkordionDokumen({
 }) {
   const [terbuka, setTerbuka] = useState<Set<string>>(new Set());
   const [status, setStatus] = useState<Record<string, StatusPdf>>({});
-  const blobUrls = useRef<Record<string, string>>({});
+  const [blobUrls, setBlobUrls] = useState<Record<string, string>>({});
+  const untukDibersihkan = useRef<string[]>([]);
 
   // Bersihkan blob URL saat komponen unmount
   useEffect(() => {
-    const urls = blobUrls.current;
+    const urls = untukDibersihkan.current;
     return () => {
-      Object.values(urls).forEach((u) => URL.revokeObjectURL(u));
+      urls.forEach((u) => URL.revokeObjectURL(u));
     };
   }, []);
 
@@ -44,7 +45,9 @@ export default function AkordionDokumen({
       const res = await fetch(srcDari(nama), { credentials: "include" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const blob = await res.blob();
-      blobUrls.current[nama] = URL.createObjectURL(blob);
+      const url = URL.createObjectURL(blob);
+      untukDibersihkan.current.push(url);
+      setBlobUrls((b) => ({ ...b, [nama]: url }));
       setStatus((s) => ({ ...s, [nama]: "siap" }));
     } catch {
       setStatus((s) => ({ ...s, [nama]: "gagal" }));
@@ -69,7 +72,7 @@ export default function AkordionDokumen({
       {dokumen.map((d) => {
         const buka = terbuka.has(d.nama);
         const st = status[d.nama] ?? "idle";
-        const blobUrl = blobUrls.current[d.nama];
+        const blobUrl = blobUrls[d.nama];
 
         return (
           <motion.div
