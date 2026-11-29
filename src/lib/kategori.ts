@@ -18,15 +18,13 @@ export type Kategori = (typeof KATEGORI)[number];
 
 /**
  * Jenis masukan. Nilainya harus sama persis dengan setting
- * `LOGBOOK_FEEDBACK:Kategori` di Mini Apps Ops, karena keduanya menulis ke
- * tabel yang sama dan handler Ops membedakan tujuan tabel dari string ini.
+ * `LOGBOOK_FEEDBACK:Kategori` di Mini Apps Ops.
  *
- * Komplain  → tabel `tenant_complain` (tiket, ada status & foto bukti)
- * Saran     → tabel `feedback`
- * Kritik    → tabel `feedback`
+ * Tujuan kiriman penghuni (lihat `beridentitas`):
+ * Komplain Fasilitas Kamar → `tenant_complain` (tiket, ada status & foto bukti)
+ * Komplain Fasilitas Umum, Saran, Kritik → `tr_masukan_anonim` (tanpa identitas)
  *
- * Sebelum ini semua yang dikirim penghuni dipaksa jadi Komplain, sehingga
- * saran dan kritik tidak pernah tercatat sebagai apa pun.
+ * Input manual di Ops: ketiga jenis masuk `tenant_complain`, dibedakan kolom `tipe`.
  */
 export const JENIS_MASUKAN = ["Komplain", "Saran", "Kritik"] as const;
 export type JenisMasukan = (typeof JENIS_MASUKAN)[number];
@@ -37,7 +35,7 @@ export const DESKRIPSI_JENIS: Record<JenisMasukan, string> = {
   Kritik: "Masukan atas pelayanan atau pengelolaan",
 };
 
-/** Hanya Komplain yang jadi tiket dengan status & foto yang bisa dipantau. */
+/** Komplain punya kelompok dan status; foto hanya untuk yang `beridentitas`. */
 export const jadiTiket = (jenis: JenisMasukan) => jenis === "Komplain";
 
 export const LABEL_KATEGORI: Record<Kategori, string> = {
@@ -74,3 +72,44 @@ export function normalisasiStatus(status: string | null | undefined): StatusBaku
   if (s === "dibatalkan") return "Dibatalkan";
   return "Menunggu";
 }
+
+export const KELOMPOK = ["Fasilitas Umum", "Fasilitas Kamar"] as const;
+export type Kelompok = (typeof KELOMPOK)[number];
+
+export const SUBKATEGORI: Record<Kelompok, readonly string[]> = {
+  "Fasilitas Umum": ["Listrik", "Air", "Keamanan", "Kebersihan", "Pelayanan", "Lainnya"],
+  "Fasilitas Kamar": ["Listrik", "Internet", "AC", "Furniture Kamar", "Lainnya"],
+};
+
+export function keCategory(subkategori: string): Kategori | null {
+  if (!KELOMPOK.some((k) => SUBKATEGORI[k].includes(subkategori))) return null;
+  if (subkategori === "Furniture Kamar") return "Fasilitas";
+  if (subkategori === "Kebersihan") return "kebersihan";
+  return subkategori as Kategori;
+}
+
+/** Satu-satunya masukan yang menyimpan identitas pengirim. */
+export function beridentitas(
+  jenis: JenisMasukan,
+  kelompok: Kelompok | null,
+  subkategori: string,
+): boolean {
+  return jenis === "Komplain" && kelompok === "Fasilitas Kamar" && SUBKATEGORI[kelompok].includes(subkategori);
+}
+
+export function teksKategori(r: {
+  kelompok?: string | null;
+  subkategori?: string | null;
+  kategori_lainnya?: string | null;
+  category: string;
+}): string {
+  if (!r.subkategori) return LABEL_KATEGORI[r.category as Kategori] ?? r.category;
+  const sub =
+    r.subkategori === "Lainnya" && r.kategori_lainnya
+      ? `Lainnya: ${r.kategori_lainnya}`
+      : r.subkategori;
+  return [r.kelompok, sub].filter(Boolean).join(" · ");
+}
+
+export const KALIMAT_ANONIM =
+  "Semua jenis feedback bersifat anonim kecuali pelaporan (komplain) dalam fasilitas kamar.";

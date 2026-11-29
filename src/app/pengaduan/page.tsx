@@ -4,11 +4,13 @@ import { ChevronRight, MessageSquareWarning, Plus } from "lucide-react";
 import EmptyState from "@/components/empty-state";
 import SewaBerakhir from "@/components/sewa-berakhir";
 import StatusPengaduan from "@/components/status-pengaduan";
+import TombolBatalPengaduan from "@/components/tombol-batal-pengaduan";
+import { batalkanMasukanAnonim } from "@/app/pengaduan/actions";
 import { StaggerContainer, StaggerItem } from "@/components/ui/stagger";
-import { formatTanggal } from "@/lib/format";
+import { formatBulan, formatTanggal } from "@/lib/format";
 import { wajibMasuk } from "@/lib/guard";
-import { LABEL_KATEGORI } from "@/lib/kategori";
-import { getDaftarMasukan, getDaftarPengaduan } from "@/lib/request";
+import { LABEL_KATEGORI, normalisasiStatus, STATUS_BISA_BATAL, teksKategori } from "@/lib/kategori";
+import { getDaftarMasukan, getDaftarPengaduan, getMasukanAnonim } from "@/lib/request";
 import { getSesiPenghuni } from "@/lib/tenant";
 
 export const dynamic = "force-dynamic";
@@ -25,8 +27,9 @@ export default async function PengaduanPage({
   if (sesi.status !== "aktif") return <SewaBerakhir />;
   const { penghuni } = sesi;
 
-  const [daftar, masukan, { terkirim }] = await Promise.all([
+  const [daftar, anonim, masukan, { terkirim }] = await Promise.all([
     getDaftarPengaduan(penghuni.id_penghuni),
+    getMasukanAnonim(penghuni.id_penghuni),
     getDaftarMasukan(penghuni.id_penghuni),
     searchParams,
   ]);
@@ -63,7 +66,7 @@ export default async function PengaduanPage({
         </StaggerItem>
       )}
 
-      {daftar.length === 0 && masukan.length === 0 ? (
+      {daftar.length === 0 && anonim.length === 0 && masukan.length === 0 ? (
         <StaggerItem>
         <div className="flex flex-col gap-4">
           <EmptyState
@@ -80,7 +83,7 @@ export default async function PengaduanPage({
           </Link>
         </div>
         </StaggerItem>
-      ) : (
+      ) : daftar.length > 0 && (
         <StaggerItem>
         <ul className="flex flex-col gap-3">
           {daftar.map((item) => (
@@ -91,8 +94,8 @@ export default async function PengaduanPage({
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="t-overline text-fg-secondary">
-                      {LABEL_KATEGORI[item.category]}
+                    <span className="t-overline min-w-0 break-words text-fg-secondary">
+                      {teksKategori(item)}
                     </span>
                     <StatusPengaduan status={item.status} />
                   </div>
@@ -106,6 +109,42 @@ export default async function PengaduanPage({
             </li>
           ))}
         </ul>
+        </StaggerItem>
+      )}
+
+      {anonim.length > 0 && (
+        <StaggerItem>
+        <section>
+          <h2 className="t-h3 mb-3">Masukan Anonim</h2>
+          <ul className="flex flex-col gap-3">
+            {anonim.map((m) => (
+              <li key={m.id} className="rounded-lg border border-line bg-raised p-5 elev-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="t-overline text-fg-secondary">Anonim · {m.jenis}</span>
+                  <span className="t-overline min-w-0 break-words text-fg-secondary">· {teksKategori(m)}</span>
+                  <StatusPengaduan status={m.status} />
+                </div>
+                <h3 className="t-h3 mt-1 break-words">{m.judul}</h3>
+                <p className="t-body mt-1 whitespace-pre-line break-words">{m.isi}</p>
+                <p className="t-caption mt-1 text-fg-secondary">{formatBulan(m.periode)}</p>
+                {m.response_note && (
+                  <div className="mt-3 border-t border-line pt-3">
+                    <h4 className="t-label">Tanggapan Pengelola</h4>
+                    <p className="t-body mt-1 whitespace-pre-line break-words">{m.response_note}</p>
+                    {m.responded_at && (
+                      <p className="t-caption mt-1 text-fg-secondary">{formatTanggal(m.responded_at)}</p>
+                    )}
+                  </div>
+                )}
+                {STATUS_BISA_BATAL.includes(normalisasiStatus(m.status)) && (
+                  <div className="mt-4">
+                    <TombolBatalPengaduan id={m.id} aksi={batalkanMasukanAnonim} namaField="id" polos />
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
         </StaggerItem>
       )}
 

@@ -5,8 +5,19 @@ import { revalidatePath } from "next/cache";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { feedback, tenantComplain, trComplainPhoto, trComplainSync } from "@/db/schema";
-import { JENIS_MASUKAN, KATEGORI, STATUS_BISA_BATAL, jadiTiket } from "@/lib/kategori";
+import { tenantComplain, trComplainPhoto, trComplainSync, trMasukanAnonim } from "@/db/schema";
+import {
+  JENIS_MASUKAN,
+  KATEGORI,
+  KELOMPOK,
+  LABEL_KATEGORI,
+  STATUS_BISA_BATAL,
+  SUBKATEGORI,
+  beridentitas,
+  keCategory,
+  teksKategori,
+} from "@/lib/kategori";
+import { anonimSiap, kodeSamaran, pesanAman } from "@/lib/anonim";
 import { simpanGambar, validasiBerkas } from "@/lib/storage";
 import { getPenghuniAktif } from "@/lib/tenant";
 import { hariIniWIB } from "@/lib/waktu";
@@ -16,7 +27,7 @@ const MAKS_FOTO = 3;
 
 const schema = z.object({
   jenis: z.enum(JENIS_MASUKAN),
-  category: z.enum(KATEGORI),
+  subkategori: z.string({ error: "Pilih kategorinya dulu." }),
   title: z.string().trim().min(3, "Judul minimal 3 karakter").max(100),
   description: z.string().trim().min(10, "Ceritakan kendalanya minimal 10 karakter").max(2000),
 });
@@ -37,7 +48,7 @@ export async function kirimPengaduan(
 
   const parsed = schema.safeParse({
     jenis: formData.get("jenis"),
-    category: formData.get("category"),
+    subkategori: formData.get("subkategori"),
     title: formData.get("title"),
     description: formData.get("description"),
   });
@@ -45,31 +56,56 @@ export async function kirimPengaduan(
     return { error: parsed.error.issues[0]?.message ?? "Data yang dikirim tidak valid." };
   }
 
+  const { jenis, subkategori, title, description } = parsed.data;
+
+  // Saran & Kritik tidak berkelompok; kiriman `kelompok` dari klien diabaikan.
+  const kelompok =
+    jenis === "Komplain" ? (KELOMPOK.find((k) => k === formData.get("kelompok")) ?? null) : null;
+  const category =
+    jenis === "Komplain"
+      ? kelompok && SUBKATEGORI[kelompok].includes(subkategori)
+        ? keCategory(subkategori)
+        : null
+      : (KATEGORI.find((k) => LABEL_KATEGORI[k] === subkategori) ?? null);
+  if (!category) return { error: "Pilih kategorinya dulu." };
+
+  let kategori_lainnya: string | null = null;
+  if (subkategori === "Lainnya") {
+    kategori_lainnya = String(formData.get("kategori_lainnya") ?? "").trim();
+    if (kategori_lainnya.length < 3 || kategori_lainnya.length > 100) {
+      return { error: "Sebutkan lainnya, 3 sampai 100 karakter." };
+    }
+  }
+  const kolomKategori = { category, kelompok, subkategori, kategori_lainnya };
+
   const tanggalKirim = hariIniWIB();
 
-  // Saran & Kritik bukan tiket: tidak ada yang perlu dipantau statusnya, jadi
-  // masuk tabel `feedback` tanpa foto — sesuai pembagian yang sudah dipakai
-  // handler Feedback di Mini Apps Ops.
-  if (!jadiTiket(parsed.data.jenis)) {
+  // Jalur anonim: tidak ada identitas, foto, atau rate limit berkunci penghuni.
+  if (!beridentitas(jenis, kelompok, subkategori)) {
+    if (!anonimSiap()) {
+      return { error: "Masukan anonim belum bisa dikirim. Hubungi pengelola." };
+    }
     try {
-      await db.insert(feedback).values({
-        id_penghuni: penghuni.id_penghuni,
-        nama: penghuni.nama,
-        no_kamar: penghuni.no_kamar,
-        category: parsed.data.category,
-        // Format teks dipertahankan supaya fitur edit di Ops (yang mem-parse
-        // pola ini) tetap bisa membaca baris yang dibuat dari sini.
-        deskripsi: `[${tanggalKirim}] [${parsed.data.jenis}] ${parsed.data.title} — ${parsed.data.description}`,
-        status: "Menunggu",
-        reported_at: tanggalKirim,
+      const id = `ANM-${crypto.randomUUID()}`;
+      await db.insert(trMasukanAnonim).values({
+        ...kolomKategori,
+        id,
+        kode_samaran: await kodeSamaran(penghuni.id_penghuni, id),
+        jenis,
+        judul: title,
+        isi: description,
+        periode: tanggalKirim.slice(0, 7),
       });
-    } catch {
+    } catch (e) {
+      console.error("[pengaduan] simpan masukan anonim gagal:", pesanAman(e));
       return { error: "Gagal menyimpan masukan. Coba lagi sebentar." };
     }
-    await kirimKePengelola({
-      title: `${parsed.data.jenis} baru`,
-      body: `${penghuni.nama} (Kamar ${penghuni.no_kamar}) [${parsed.data.category}]: ${parsed.data.title}`,
-    });
+    if (jenis === "Komplain") {
+      await kirimKePengelola({
+        title: `Komplain anonim baru [${teksKategori(kolomKategori)}]`,
+        body: title,
+      });
+    }
     revalidatePath("/pengaduan");
     redirect("/pengaduan?terkirim=1");
   }
@@ -95,9 +131,9 @@ export async function kirimPengaduan(
       await tx.insert(tenantComplain).values({
         id_complain: idComplain,
         id_penghuni: penghuni.id_penghuni,
-        category: parsed.data.category,
-        title: parsed.data.title,
-        description: parsed.data.description,
+        ...kolomKategori,
+        title,
+        description,
         status: "Menunggu",
         reported_at: tanggal,
       });
@@ -122,13 +158,14 @@ export async function kirimPengaduan(
         );
       }
     });
-  } catch {
+  } catch (e) {
+    console.error("[pengaduan] simpan pengaduan gagal:", pesanAman(e));
     return { error: "Gagal menyimpan pengaduan. Coba lagi sebentar." };
   }
 
   await kirimKePengelola({
     title: "Pengaduan baru",
-    body: `${penghuni.nama} (Kamar ${penghuni.no_kamar}) [${parsed.data.category}]: ${parsed.data.title}`,
+    body: `${penghuni.nama} (Kamar ${penghuni.no_kamar}) [${teksKategori(kolomKategori)}]: ${title}`,
   });
   revalidatePath("/pengaduan");
   redirect(`/pengaduan/${idComplain}`);
@@ -181,5 +218,46 @@ export async function batalkanPengaduan(
 
   revalidatePath("/pengaduan");
   revalidatePath(`/pengaduan/${id}`);
+  return {};
+}
+
+/** Seperti batalkanPengaduan, tapi pemiliknya dibuktikan lewat kode samaran. */
+export async function batalkanMasukanAnonim(
+  _prev: BatalState,
+  formData: FormData,
+): Promise<BatalState> {
+  const penghuni = await getPenghuniAktif();
+  if (!penghuni) return { error: "Kamu belum terhubung ke kamar mana pun." };
+
+  const id = String(formData.get("id") ?? "").trim();
+  if (!id) return { error: "Masukan tidak dikenali." };
+  if (!anonimSiap()) return { error: "Masukan anonim belum bisa dibatalkan. Hubungi pengelola." };
+
+  try {
+    const [baris] = await db
+      .select({ kode_samaran: trMasukanAnonim.kode_samaran })
+      .from(trMasukanAnonim)
+      .where(eq(trMasukanAnonim.id, id))
+      .limit(1);
+    // Pesan sama untuk "tidak ada" dan "milik orang lain".
+    if (!baris || baris.kode_samaran !== (await kodeSamaran(penghuni.id_penghuni, id))) {
+      return { error: "Masukan tidak dikenali." };
+    }
+
+    const hasil = await db
+      .update(trMasukanAnonim)
+      .set({ status: "Dibatalkan" })
+      .where(and(eq(trMasukanAnonim.id, id), inArray(trMasukanAnonim.status, STATUS_BISA_BATAL)))
+      .returning({ id: trMasukanAnonim.id });
+
+    if (hasil.length === 0) {
+      return { error: "Masukan ini sudah ditangani pengelola, jadi tidak bisa dibatalkan lagi." };
+    }
+  } catch (e) {
+    console.error("[pengaduan] batal masukan anonim gagal:", pesanAman(e));
+    return { error: "Gagal membatalkan masukan. Coba lagi sebentar." };
+  }
+
+  revalidatePath("/pengaduan");
   return {};
 }

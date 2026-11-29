@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { buatDbUji } from "./helpers/db-uji";
 import {
   activeTenant,
@@ -13,12 +13,16 @@ import {
   trCheckoutRequest,
   trComplainSync,
   trExitSurvey,
+  trFeedbackAnonim,
+  trFeedbackPartisipasi,
   trFeedbackRutin,
   trKontrakPersetujuan,
   trPaymentProof,
   trPendaftaran,
+  trMasukanAnonim,
+  feedback,
 } from "@/db/schema";
-import { JENIS_MASUKAN, KATEGORI } from "@/lib/kategori";
+import { hariIniWIB } from "@/lib/waktu";
 
 let uji: Awaited<ReturnType<typeof buatDbUji>>;
 vi.mock("@/db", async () => {
@@ -41,9 +45,12 @@ vi.mock("@/lib/telegram", async (asli) => ({
 }));
 const getPenghuniAktif = vi.fn();
 vi.mock("@/lib/tenant", () => ({ getPenghuniAktif }));
+const simpanGambar = vi.hoisted(() =>
+  vi.fn(async () => `/api/berkas/FAKEFILE${Math.random().toString(36).slice(2, 12)}`),
+);
 vi.mock("@/lib/storage", async (asli) => ({
   ...(await asli<typeof import("@/lib/storage")>()),
-  simpanGambar: async () => `/api/berkas/FAKEFILE${Math.random().toString(36).slice(2, 12)}`,
+  simpanGambar,
 }));
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
@@ -58,6 +65,21 @@ async function penghuni(id: string, noKamar: number) {
     .insert(activeTenant)
     .values({ kamar_id: `K${noKamar}`, id_penghuni: id, nama_lengkap: id, no_kamar: String(noKamar) });
   getPenghuniAktif.mockResolvedValue({ id_penghuni: id, nama: id, no_kamar: noKamar });
+}
+
+// Insert digagalkan di database supaya error-nya asli DrizzleQueryError (message memuat parameter query).
+async function saatInsertGagal<T>(tabel: string, fn: () => Promise<T>) {
+  await uji.db.run(
+    sql.raw(`CREATE TRIGGER uji_gagal BEFORE INSERT ON ${tabel} BEGIN SELECT RAISE(ABORT, 'uji gagal'); END`),
+  );
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    const hasil = await fn();
+    return { hasil, tercatat: log.mock.calls.flat().map(String).join(" ") };
+  } finally {
+    log.mockRestore();
+    await uji.db.run(sql.raw("DROP TRIGGER uji_gagal"));
+  }
 }
 
 // redirect() Next melempar error khusus; di test dijadikan nilai kembalian.
@@ -77,6 +99,8 @@ beforeAll(async () => {
 beforeEach(() => {
   getPenghuniAktif.mockReset();
   telegram.mockClear();
+  simpanGambar.mockClear();
+  vi.stubEnv("ANONIM_SECRET", "x".repeat(32));
 });
 
 describe("unggahBukti", () => {
@@ -129,45 +153,239 @@ describe("unggahBukti", () => {
 });
 
 describe("kirimPengaduan", () => {
-  const isiForm = (judul: string) => {
+  const isiForm = (judul: string, isian: Record<string, string> = {}) => {
     const f = new FormData();
-    f.set("jenis", JENIS_MASUKAN[0]);
-    f.set("category", KATEGORI[0]);
-    f.set("title", judul);
-    f.set("description", "Deskripsi kendala yang cukup panjang");
+    const v: Record<string, string> = {
+      jenis: "Komplain",
+      kelompok: "Fasilitas Kamar",
+      subkategori: "Internet",
+      title: judul,
+      description: "Deskripsi kendala yang cukup panjang",
+      ...isian,
+    };
+    for (const [k, val] of Object.entries(v)) f.set(k, val);
     return f;
   };
+  const umumAir = { kelompok: "Fasilitas Umum", subkategori: "Air" };
 
-  it("membuat pengaduan + sync + foto lalu redirect ke detail", async () => {
+  const kirim = async (f: FormData) => {
     const { kirimPengaduan } = await import("@/app/pengaduan/actions");
-    await penghuni("G1", 21);
-    const f = isiForm("Wifi mati");
-    f.append("foto", foto());
-    const hasil = (await jalankan(() => kirimPengaduan({}, f))) as { redirect: string };
-    expect(hasil.redirect).toMatch(/^\/pengaduan\/CMP-\d{8}-[0-9a-f]{8}$/);
-    const id = hasil.redirect.split("/").pop()!;
-    expect(await uji.db.select().from(tenantComplain).where(eq(tenantComplain.id_complain, id))).toHaveLength(1);
-    expect(await uji.db.select().from(trComplainSync).where(eq(trComplainSync.id_complain, id))).toHaveLength(1);
-    expect(await uji.db.select().from(trComplainPhoto).where(eq(trComplainPhoto.id_complain, id))).toHaveLength(1);
-    expect(telegram.mock.calls.at(-1)?.[0]).toContain("Pengaduan baru");
-    expect(telegram.mock.calls.at(-1)?.[0]).toContain("Wifi mati");
+    return (await jalankan(() => kirimPengaduan({}, f))) as { redirect?: string; error?: string };
+  };
+
+  const semua = async () => ({
+    komplain: await uji.db.select().from(tenantComplain),
+    anonim: await uji.db.select().from(trMasukanAnonim),
+    feedback: await uji.db.select().from(feedback),
   });
 
-  it("Saran/Kritik masuk ke feedback dan juga memberi tahu pengelola", async () => {
-    const { kirimPengaduan } = await import("@/app/pengaduan/actions");
-    await penghuni("G3", 23);
-    const f = isiForm("Tambah jemuran");
-    f.set("jenis", "Saran");
-    expect(await jalankan(() => kirimPengaduan({}, f))).toEqual({ redirect: "/pengaduan?terkirim=1" });
-    expect(telegram.mock.calls.at(-1)?.[0]).toContain("Saran baru");
+  const anonimBerjudul = (judul: string) =>
+    uji.db.select().from(trMasukanAnonim).where(eq(trMasukanAnonim.judul, judul));
+
+  const teksTelegram = () => telegram.mock.calls.map((c) => c[0]).join("\n");
+
+  const rahasia = () =>
+    getPenghuniAktif.mockResolvedValue({ id_penghuni: "ZZRAHASIA-ID", nama: "ZZRAHASIA Nama", no_kamar: 27 });
+
+  const tanpaIdentitas = (teks: string) => {
+    expect(teks).not.toContain("ZZRAHASIA");
+    expect(teks).not.toContain("Kamar 27");
+  };
+
+  it("komplain Fasilitas Kamar: beridentitas, membuat pengaduan + sync + foto lalu redirect ke detail", async () => {
+    await penghuni("G1", 21);
+    const f = isiForm("Lemari rusak", { subkategori: "Furniture Kamar" });
+    f.append("foto", foto());
+    const hasil = await kirim(f);
+    expect(hasil.redirect).toMatch(/^\/pengaduan\/CMP-\d{8}-[0-9a-f]{8}$/);
+    const id = hasil.redirect!.split("/").pop()!;
+    const [baris] = await uji.db.select().from(tenantComplain).where(eq(tenantComplain.id_complain, id));
+    expect(baris).toMatchObject({
+      id_penghuni: "G1",
+      category: "Fasilitas",
+      kelompok: "Fasilitas Kamar",
+      subkategori: "Furniture Kamar",
+      kategori_lainnya: null,
+    });
+    expect(await uji.db.select().from(trComplainSync).where(eq(trComplainSync.id_complain, id))).toHaveLength(1);
+    expect(await uji.db.select().from(trComplainPhoto).where(eq(trComplainPhoto.id_complain, id))).toHaveLength(1);
+    expect(simpanGambar).toHaveBeenCalledTimes(1);
+    expect(telegram.mock.calls.at(-1)?.[0]).toContain("Pengaduan baru");
+    expect(telegram.mock.calls.at(-1)?.[0]).toContain("G1 (Kamar 21)");
+    expect(telegram.mock.calls.at(-1)?.[0]).toContain("[Fasilitas Kamar · Furniture Kamar]");
+    expect(telegram.mock.calls.at(-1)?.[0]).toContain("Lemari rusak");
+  });
+
+  it("komplain Fasilitas Umum: anonim, foto tidak diunggah, Telegram tanpa identitas", async () => {
+    rahasia();
+    const sebelum = await semua();
+    const f = isiForm("Air keran lantai dua mati", umumAir);
+    f.append("foto", foto());
+    expect(await kirim(f)).toEqual({ redirect: "/pengaduan?terkirim=1" });
+    expect(simpanGambar).not.toHaveBeenCalled();
+    const sesudah = await semua();
+    expect(sesudah.komplain).toHaveLength(sebelum.komplain.length);
+    expect(sesudah.feedback).toHaveLength(sebelum.feedback.length);
+    expect(sesudah.anonim).toHaveLength(sebelum.anonim.length + 1);
+    const [baris] = await anonimBerjudul("Air keran lantai dua mati");
+    expect(baris).toMatchObject({
+      jenis: "Komplain",
+      category: "Air",
+      kelompok: "Fasilitas Umum",
+      subkategori: "Air",
+      kategori_lainnya: null,
+      isi: "Deskripsi kendala yang cukup panjang",
+      periode: expect.stringMatching(/^\d{4}-\d{2}$/),
+      status: "Menunggu",
+      kode_samaran: expect.stringMatching(/^[0-9a-f]{64}$/),
+    });
+    expect(baris.id).toMatch(/^ANM-[0-9a-f-]{36}$/);
+    expect(Object.values(baris)).not.toContain(27);
+    tanpaIdentitas(JSON.stringify(baris));
+    tanpaIdentitas(teksTelegram());
+    expect(teksTelegram()).toContain("Komplain anonim baru [Fasilitas Umum · Air]");
+    expect(teksTelegram()).toContain("Air keran lantai dua mati");
+  });
+
+  // Saran juga membawa kelompok dari klien; harus diabaikan.
+  it.each(["Saran", "Kritik"])("%s masuk tabel anonim tanpa kelompok dan tanpa Telegram", async (jenis) => {
+    rahasia();
+    const sebelum = await semua();
+    expect(await kirim(isiForm(`Masukan ${jenis}`, { jenis, subkategori: "Kebersihan" }))).toEqual({
+      redirect: "/pengaduan?terkirim=1",
+    });
+    const sesudah = await semua();
+    expect(sesudah.komplain).toHaveLength(sebelum.komplain.length);
+    expect(sesudah.feedback).toHaveLength(sebelum.feedback.length);
+    const [baris] = await anonimBerjudul(`Masukan ${jenis}`);
+    expect(baris).toMatchObject({ jenis, category: "kebersihan", kelompok: null, subkategori: "Kebersihan" });
+    tanpaIdentitas(JSON.stringify(baris));
+    expect(telegram).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, Record<string, string>]>([
+    ["pasangan tidak sah", { subkategori: "Air" }],
+    ["pasangan tidak sah di Fasilitas Umum", { kelompok: "Fasilitas Umum", subkategori: "AC" }],
+    ["Komplain tanpa kelompok", { kelompok: "" }],
+    ["subkategori Saran di luar daftar", { jenis: "Saran", subkategori: "Furniture Kamar" }],
+    ["Lainnya berisi spasi", { subkategori: "Lainnya", kategori_lainnya: "  " }],
+    ["Lainnya hanya dua karakter", { subkategori: "Lainnya", kategori_lainnya: "ab" }],
+    ["Lainnya terlalu panjang", { jenis: "Kritik", subkategori: "Lainnya", kategori_lainnya: "a".repeat(101) }],
+    ["rincian terlalu pendek", { ...umumAir, description: "pendek" }],
+  ])("menolak %s tanpa menyimpan", async (_nama, isian) => {
+    rahasia();
+    const sebelum = await semua();
+    expect((await kirim(isiForm("Ditolak", isian))).error).toBeTruthy();
+    expect(await semua()).toEqual(sebelum);
+    expect(telegram).not.toHaveBeenCalled();
+  });
+
+  it("kategori_lainnya diabaikan bila subkategori bukan Lainnya, disimpan bila Lainnya", async () => {
+    await penghuni("G4", 24);
+    await kirim(isiForm("Sisa isian", { ...umumAir, kategori_lainnya: "sisa isian" }));
+    expect((await anonimBerjudul("Sisa isian"))[0].kategori_lainnya).toBeNull();
+
+    const hasil = await kirim(isiForm("Gorden lepas", { subkategori: "Lainnya", kategori_lainnya: " gorden " }));
+    const [baris] = await uji.db
+      .select()
+      .from(tenantComplain)
+      .where(eq(tenantComplain.id_complain, hasil.redirect!.split("/").pop()!));
+    expect(baris).toMatchObject({ category: "Lainnya", kategori_lainnya: "gorden" });
+  });
+
+  it("tanpa ANONIM_SECRET: anonim ditolak tanpa fallback, komplain kamar tetap jalan", async () => {
+    vi.stubEnv("ANONIM_SECRET", "");
+    await penghuni("G5", 25);
+    const sebelum = await semua();
+    for (const isian of [umumAir, { jenis: "Saran", subkategori: "Air" }]) {
+      expect((await kirim(isiForm("Tanpa secret", isian))).error).toBeTruthy();
+    }
+    expect(await semua()).toEqual(sebelum);
+    expect(telegram).not.toHaveBeenCalled();
+    expect((await kirim(isiForm("Wifi mati"))).redirect).toMatch(/CMP-/);
+  });
+
+  it("log gagal simpan anonim tidak memuat parameter query", async () => {
+    rahasia();
+    const gagal = vi.spyOn(uji.db, "insert").mockImplementationOnce(() => {
+      const e = new Error("Failed query: insert params: ZZRAHASIA-ID", { cause: new Error("SQLITE_BUSY") });
+      e.name = "DrizzleQueryError";
+      throw e;
+    });
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const hasil = await kirim(isiForm("Gagal simpan", umumAir));
+    const tercatat = log.mock.calls.flat().map(String).join(" ");
+    gagal.mockRestore();
+    log.mockRestore();
+    expect(hasil.error).toBeTruthy();
+    expect(tercatat).toContain("DrizzleQueryError: SQLITE_BUSY");
+    tanpaIdentitas(tercatat);
+    expect(telegram).not.toHaveBeenCalled();
+  });
+
+  it("riwayat anonim: hanya milik sendiri tanpa kode; batal hanya oleh pemilik selagi Menunggu", async () => {
+    const { getMasukanAnonim } = await import("@/lib/request");
+    const { batalkanMasukanAnonim } = await import("@/app/pengaduan/actions");
+    const sebagai = (id: string) =>
+      getPenghuniAktif.mockResolvedValue({ id_penghuni: id, nama: id, no_kamar: 1 });
+    const batal = (id: string) => {
+      const f = new FormData();
+      f.set("id", id);
+      return batalkanMasukanAnonim({}, f);
+    };
+    const status = async (judul: string) => (await anonimBerjudul(judul))[0].status;
+
+    sebagai("RIW-A");
+    await kirim(isiForm("Riwayat A satu", umumAir));
+    await kirim(isiForm("Riwayat A dua", umumAir));
+    sebagai("RIW-B");
+    await kirim(isiForm("Riwayat B", umumAir));
+    await uji.db
+      .update(trMasukanAnonim)
+      .set({ periode: "2020-01", responded_by: "admin" })
+      .where(eq(trMasukanAnonim.judul, "Riwayat A satu"));
+
+    const milikA = await getMasukanAnonim("RIW-A");
+    expect(milikA.map((m) => m.judul)).toEqual(["Riwayat A dua", "Riwayat A satu"]);
+    for (const m of milikA) {
+      expect(m).not.toHaveProperty("kode_samaran");
+      expect(m).not.toHaveProperty("responded_by");
+    }
+    expect((await getMasukanAnonim("RIW-B")).map((m) => m.judul)).toEqual(["Riwayat B"]);
+
+    const [satu, dua] = [milikA[1].id, milikA[0].id];
+    sebagai("RIW-B");
+    expect((await batal(satu)).error).toBeTruthy();
+    expect(await status("Riwayat A satu")).toBe("Menunggu");
+
+    sebagai("RIW-A");
+    expect((await batal("ANM-tidak-ada")).error).toBeTruthy();
+    expect(await batal(satu)).toEqual({});
+    expect(await status("Riwayat A satu")).toBe("Dibatalkan");
+
+    await uji.db.update(trMasukanAnonim).set({ status: "Diproses" }).where(eq(trMasukanAnonim.id, dua));
+    expect((await batal(dua)).error).toBeTruthy();
+    expect(await status("Riwayat A dua")).toBe("Diproses");
+
+    vi.stubEnv("ANONIM_SECRET", "");
+    expect(await getMasukanAnonim("RIW-A")).toEqual([]);
+    expect((await batal(dua)).error).toBeTruthy();
+  });
+
+  it("daftar dan detail beridentitas membawa kolom kategori baru", async () => {
+    const { getDaftarPengaduan, getPengaduan } = await import("@/lib/request");
+    await penghuni("G6", 26);
+    const hasil = await kirim(isiForm("Meja patah", { subkategori: "Lainnya", kategori_lainnya: "meja" }));
+    const kolom = { kelompok: "Fasilitas Kamar", subkategori: "Lainnya", kategori_lainnya: "meja" };
+    expect((await getDaftarPengaduan("G6"))[0]).toMatchObject(kolom);
+    expect(await getPengaduan(hasil.redirect!.split("/").pop()!, "G6")).toMatchObject(kolom);
   });
 
   it("menolak lebih dari 3 foto", async () => {
-    const { kirimPengaduan } = await import("@/app/pengaduan/actions");
     await penghuni("G2", 22);
     const f = isiForm("Air mati");
     for (let i = 0; i < 4; i++) f.append("foto", foto(`f${i}.png`));
-    expect(((await kirimPengaduan({}, f)) as { error?: string }).error).toMatch(/Maksimal 3 foto/);
+    expect((await kirim(f)).error).toMatch(/Maksimal 3 foto/);
   });
 });
 
@@ -367,6 +585,40 @@ describe("exit survey di pengajuan checkout", () => {
     });
   });
 
+  it("log gagal simpan tidak memuat jawaban survey", async () => {
+    const { kirimPengajuanCheckout } = await import("@/app/pengajuan/checkout/actions");
+    await penghuni("ZZRAHASIA-S3", 43);
+    const sebelum = await uji.db.select().from(trExitSurvey);
+    const { hasil, tercatat } = await saatInsertGagal("tr_exit_survey", () =>
+      kirimPengajuanCheckout({}, form({ ...lengkap, tidak_disukai: "ZZJAWABAN" })),
+    );
+    expect((hasil as { error?: string }).error).toMatch(/Gagal menyimpan/);
+    expect(tercatat).toContain("uji gagal");
+    expect(tercatat).not.toContain("ZZJAWABAN");
+    expect(tercatat).not.toContain("ZZRAHASIA");
+    expect(await uji.db.select().from(trExitSurvey)).toEqual(sebelum);
+  });
+
+  it("log gagal batal tidak memuat parameter query", async () => {
+    const { batalkanCheckout } = await import("@/app/pengajuan/checkout/actions");
+    await penghuni("ZZRAHASIA-S4", 44);
+    const gagal = vi.spyOn(uji.db, "update").mockImplementationOnce(() => {
+      const e = new Error("Failed query: update params: ZZRAHASIA-S4", { cause: new Error("SQLITE_BUSY") });
+      e.name = "DrizzleQueryError";
+      throw e;
+    });
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const f = new FormData();
+    f.set("id", "x");
+    const hasil = await batalkanCheckout({}, f);
+    const tercatat = log.mock.calls.flat().map(String).join(" ");
+    gagal.mockRestore();
+    log.mockRestore();
+    expect(hasil.error).toBeTruthy();
+    expect(tercatat).toContain("DrizzleQueryError: SQLITE_BUSY");
+    expect(tercatat).not.toContain("ZZRAHASIA");
+  });
+
   it("menolak rating di luar 1-5", async () => {
     const { kirimPengajuanCheckout } = await import("@/app/pengajuan/checkout/actions");
     await penghuni("S2", 42);
@@ -376,18 +628,61 @@ describe("exit survey di pengajuan checkout", () => {
 });
 
 describe("feedback rutin", () => {
-  it("satu per bulan per penghuni, rating 1-5", async () => {
+  const f = (rating: string, komentar = "Oke") => {
+    const d = new FormData();
+    d.set("rating", rating);
+    d.set("komentar", komentar);
+    return d;
+  };
+  const isiTabel = async () => ({
+    partisipasi: await uji.db.select().from(trFeedbackPartisipasi),
+    jawaban: await uji.db.select().from(trFeedbackAnonim),
+  });
+
+  it("satu per bulan per penghuni, rating 1-5; jawaban tersimpan tanpa identitas", async () => {
     const { kirimFeedbackRutin } = await import("@/app/feedback/actions");
+    const { sudahIsiFeedbackBulanIni } = await import("@/lib/feedback-rutin");
     await penghuni("F1", 51);
-    const f = (rating: string) => {
-      const d = new FormData();
-      d.set("rating", rating);
-      d.set("komentar", "Oke");
-      return d;
-    };
-    expect(((await kirimFeedbackRutin({}, f("0"))) as { error?: string }).error).toBeTruthy();
+    expect((await kirimFeedbackRutin({}, f("0"))).error).toBeTruthy();
+    expect(await sudahIsiFeedbackBulanIni("F1")).toBe(false);
+
     expect(await kirimFeedbackRutin({}, f("4"))).toEqual({ sukses: true });
-    expect(((await kirimFeedbackRutin({}, f("5"))) as { error?: string }).error).toMatch(/sudah mengisi/);
-    expect(await uji.db.select().from(trFeedbackRutin)).toHaveLength(1);
+    expect(await sudahIsiFeedbackBulanIni("F1")).toBe(true);
+    expect((await kirimFeedbackRutin({}, f("5"))).error).toMatch(/sudah mengisi/);
+
+    const { partisipasi, jawaban } = await isiTabel();
+    expect(partisipasi).toEqual([{ id_penghuni: "F1", periode: hariIniWIB().slice(0, 7) }]);
+    expect(jawaban).toHaveLength(1);
+    expect(jawaban[0]).toMatchObject({ periode: hariIniWIB().slice(0, 7), rating: 4, komentar: "Oke" });
+    expect(Object.keys(jawaban[0]).some((k) => /penghuni|created/i.test(k))).toBe(false);
+    expect(Object.values(jawaban[0])).not.toContain("F1");
+    expect(await uji.db.select().from(trFeedbackRutin)).toHaveLength(0);
+    expect(telegram).not.toHaveBeenCalled();
+  });
+
+  it("isian lama bulan ini di tr_feedback_rutin tetap dihitung", async () => {
+    const { kirimFeedbackRutin } = await import("@/app/feedback/actions");
+    const { sudahIsiFeedbackBulanIni } = await import("@/lib/feedback-rutin");
+    await penghuni("F2", 52);
+    await uji.db.insert(trFeedbackRutin).values({ id_penghuni: "F2", periode: hariIniWIB().slice(0, 7), rating: 3 });
+    const sebelum = await isiTabel();
+    expect(await sudahIsiFeedbackBulanIni("F2")).toBe(true);
+    expect((await kirimFeedbackRutin({}, f("5"))).error).toMatch(/sudah mengisi/);
+    expect(await isiTabel()).toEqual(sebelum);
+  });
+
+  it("jawaban gagal: partisipasi ikut batal dan log tanpa identitas maupun isi", async () => {
+    const { kirimFeedbackRutin } = await import("@/app/feedback/actions");
+    await penghuni("ZZRAHASIA-F3", 53);
+    const sebelum = await isiTabel();
+    const { hasil, tercatat } = await saatInsertGagal("tr_feedback_anonim", () =>
+      kirimFeedbackRutin({}, f("2", "ZZJAWABAN")),
+    );
+    expect(hasil.error).toMatch(/Gagal/);
+    expect(tercatat).toContain("uji gagal");
+    expect(tercatat).not.toContain("ZZRAHASIA");
+    expect(tercatat).not.toContain("ZZJAWABAN");
+    expect(await isiTabel()).toEqual(sebelum);
+    expect(await kirimFeedbackRutin({}, f("2"))).toEqual({ sukses: true });
   });
 });

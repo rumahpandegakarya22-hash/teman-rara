@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import { AlertCircle, CheckCircle2, MessageSquareHeart } from "lucide-react";
 import { kirimFeedbackRutin, type FeedbackState } from "@/app/feedback/actions";
+import KalimatAnonim from "@/components/kalimat-anonim";
 import RatingInput from "@/components/rating-input";
 import { FlowButton } from "@/components/ui/flow-button";
 
@@ -38,6 +39,7 @@ export default function KartuFeedbackRutin() {
         <MessageSquareHeart size={20} className="text-action" aria-hidden />
         Bagaimana bulan ini?
       </h2>
+      <KalimatAnonim />
       {state.error && (
         <p role="alert" className="flex items-start gap-2 rounded-md bg-red-100 p-3 t-body-sm text-red-600">
           <AlertCircle size={18} className="shrink-0" aria-hidden />

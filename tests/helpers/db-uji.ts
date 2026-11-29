@@ -6,7 +6,7 @@ import { drizzle } from "drizzle-orm/libsql";
 import * as schema from "@/db/schema";
 
 // Pecah per statement: executeMultiple gagal pada blok CREATE TRIGGER ... END.
-function pecahStatement(sql: string): string[] {
+export function pecahStatement(sql: string): string[] {
   const bersih = sql.replace(/^\s*--.*$/gm, "");
   const keluar: string[] = [];
   let buffer = "";

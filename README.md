@@ -121,6 +121,9 @@ Status pengaduan diubah lewat dashboard existing, bukan dari sini.
 - **Clerk**: isi `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` dan `CLERK_SECRET_KEY`.
   Aplikasi operasional sudah memakai Clerk, gunakan instance yang sama.
 - **Web Push**: `npx web-push generate-vapid-keys`, isi `.env`.
+- **Masukan anonim**: isi `ANONIM_SECRET` (acak, minimal 32 karakter) di env/secret
+  server, jangan di-commit. Dipakai membuat kode samaran pengirim; kalau diganti,
+  masukan anonim lama tidak lagi dikenali sebagai milik pengirimnya.
 - **Unggah berkas**: `src/lib/storage.ts` sudah upload ke Google Drive (service
   account, folder di-set lewat env `DRIVE_FOLDER_*`), bukan filesystem lokal —
   aman untuk platform serverless/edge apa pun.
