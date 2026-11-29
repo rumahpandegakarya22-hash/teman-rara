@@ -74,3 +74,44 @@ export function normalisasiStatus(status: string | null | undefined): StatusBaku
   if (s === "dibatalkan") return "Dibatalkan";
   return "Menunggu";
 }
+
+export const KELOMPOK = ["Fasilitas Umum", "Fasilitas Kamar"] as const;
+export type Kelompok = (typeof KELOMPOK)[number];
+
+export const SUBKATEGORI: Record<Kelompok, readonly string[]> = {
+  "Fasilitas Umum": ["Listrik", "Air", "Keamanan", "Kebersihan", "Pelayanan", "Lainnya"],
+  "Fasilitas Kamar": ["Listrik", "Internet", "AC", "Furniture Kamar", "Lainnya"],
+};
+
+export function keCategory(subkategori: string): Kategori | null {
+  if (!KELOMPOK.some((k) => SUBKATEGORI[k].includes(subkategori))) return null;
+  if (subkategori === "Furniture Kamar") return "Fasilitas";
+  if (subkategori === "Kebersihan") return "kebersihan";
+  return subkategori as Kategori;
+}
+
+/** Satu-satunya masukan yang menyimpan identitas pengirim. */
+export function beridentitas(
+  jenis: JenisMasukan,
+  kelompok: Kelompok | null,
+  subkategori: string,
+): boolean {
+  return jenis === "Komplain" && kelompok === "Fasilitas Kamar" && SUBKATEGORI[kelompok].includes(subkategori);
+}
+
+export function teksKategori(r: {
+  kelompok?: string | null;
+  subkategori?: string | null;
+  kategori_lainnya?: string | null;
+  category: string;
+}): string {
+  if (!r.subkategori) return LABEL_KATEGORI[r.category as Kategori] ?? r.category;
+  const sub =
+    r.subkategori === "Lainnya" && r.kategori_lainnya
+      ? `Lainnya: ${r.kategori_lainnya}`
+      : r.subkategori;
+  return [r.kelompok, sub].filter(Boolean).join(" · ");
+}
+
+export const KALIMAT_ANONIM =
+  "Semua jenis feedback bersifat anonim kecuali pelaporan (komplain) dalam fasilitas kamar.";
