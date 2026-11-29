@@ -79,7 +79,7 @@ export default async function PengajuanCheckoutPage({
               </div>
             )}
           </dl>
-          {menunggu && <TombolBatalPengajuan jenis="checkout" id={terakhir.id} />}
+          {menunggu && <TombolBatalPengajuan id={terakhir.id} />}
         </section>
       )}
 

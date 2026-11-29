@@ -1,5 +1,5 @@
 // Data dummy untuk UJI COBA modul Pembayaran Sewa (dan pendukung tes Pengajuan
-// Checkout / Pindah Kamar) atas nama Anindya Farah (KTD-2406-001, kamar 18).
+// Checkout) atas nama Anindya Farah (KTD-2406-001, kamar 18).
 //
 // Membuat SATU invoice sewa belum-lunas yang jatuh tempo dalam <=7 hari supaya
 // kartu "Tagihan Sewa" + tombol unggah bukti muncul di /kamar. Ditandai jelas
