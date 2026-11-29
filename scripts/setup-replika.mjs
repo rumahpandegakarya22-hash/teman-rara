@@ -52,6 +52,7 @@ const migrasiTr = [
   "db/migrations/007_nopol.sql",
   "db/migrations/008_nama_kendaraan.sql",
   "db/migrations/012_survey_kontrak.sql",
+  "db/migrations/013_masukan_anonim.sql",
   "db/migrations/_replika_002_ops_kolom.sql",
 ];
 const berkas = hanyaTr

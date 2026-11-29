@@ -16,7 +16,8 @@ Urutan dan statusnya:
 | 010_cabut_akun_checkout | Trigger cabut akun saat checkout | |
 | (011) | Tidak ada | Nomor dilewati |
 | 012_survey_kontrak | Exit survey, feedback rutin, kontrak | |
+| 013_masukan_anonim | Masukan dan feedback anonim, rebuild exit survey, tiga kolom `tenant_complain` | Sekali jalan lewat `scripts/migrasi.mjs`; bila diulang gagal utuh |
 
 Produksi: `node --env-file=.env scripts/migrasi.mjs db/migrations/NNN_nama.sql --ya-ini-produksi`.
 Replika lokal: `npm run db:replika` (daftar file ada di `scripts/setup-replika.mjs`).
-Nomor berikutnya: 013.
+Nomor berikutnya: 014.

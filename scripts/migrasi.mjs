@@ -1,13 +1,13 @@
 // Jalankan file migrasi tr_* ke DATABASE_URL (tanpa perlu Turso CLI).
 //   node --env-file=.env scripts/migrasi.mjs db/migrations/008_rate_limit.sql --ya-ini-produksi
 //   node --env-file=.env scripts/migrasi.mjs --cek     (hanya cek tabel yang dibutuhkan)
-// Hanya menerima file bernomor (008_..., 009_...), bukan _replika_*. Semua migrasi
-// memakai CREATE TABLE IF NOT EXISTS, jadi aman diulang.
+// Hanya menerima file bernomor (008_..., 009_...), bukan _replika_*. Tiap file
+// dijalankan dalam satu transaksi. 013 sengaja gagal utuh bila diulang.
 import { readFileSync } from "node:fs";
 import { createClient } from "@libsql/client";
 import { wajibIzinProduksi } from "./_guard.mjs";
 
-const TABEL = ["tr_rate_limit"];
+const TABEL = ["tr_rate_limit", "tr_masukan_anonim", "tr_feedback_partisipasi", "tr_feedback_anonim"];
 const db = createClient({
   url: process.env.DATABASE_URL,
   authToken: process.env.DATABASE_AUTH_TOKEN || undefined,
@@ -33,7 +33,7 @@ async function main() {
     process.exit(1);
   }
   wajibIzinProduksi();
-  await db.executeMultiple(readFileSync(file, "utf8"));
+  await db.executeMultiple(`BEGIN;\n${readFileSync(file, "utf8")}\nCOMMIT;`);
   console.log(`Migrasi ${file} selesai.\n`);
   await cek();
 }

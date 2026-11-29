@@ -170,6 +170,10 @@ export const tenantComplain = sqliteTable("tenant_complain", {
   response_note: text("response_note"),
   responded_by: text("responded_by"),
   responded_at: text("responded_at"),
+  // Migrasi 013.
+  kelompok: text("kelompok"),
+  subkategori: text("subkategori"),
+  kategori_lainnya: text("kategori_lainnya"),
 });
 
 /**
@@ -501,3 +505,40 @@ export const trFeedbackRutin = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.id_penghuni, t.periode] })],
 );
+
+/** ANONIM: pemilik hanya dikenali lewat kode_samaran (HMAC per baris), lihat migrasi 013. */
+export const trMasukanAnonim = sqliteTable("tr_masukan_anonim", {
+  id: text("id").primaryKey(),
+  kode_samaran: text("kode_samaran").notNull(),
+  jenis: text("jenis", { enum: ["Komplain", "Saran", "Kritik"] }).notNull(),
+  category: text("category", { enum: KATEGORI_COMPLAIN }).notNull(),
+  kelompok: text("kelompok"),
+  subkategori: text("subkategori").notNull(),
+  kategori_lainnya: text("kategori_lainnya"),
+  judul: text("judul").notNull(),
+  isi: text("isi").notNull(),
+  periode: text("periode").notNull(),
+  status: text("status").notNull().default("Menunggu"),
+  response_note: text("response_note"),
+  responded_by: text("responded_by"),
+  responded_at: text("responded_at"),
+});
+
+export const trFeedbackPartisipasi = sqliteTable(
+  "tr_feedback_partisipasi",
+  {
+    id_penghuni: text("id_penghuni")
+      .notNull()
+      .references(() => occupancyHistory.id_penghuni),
+    periode: text("periode").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.id_penghuni, t.periode] })],
+);
+
+/** ANONIM: sengaja tanpa penghubung ke trFeedbackPartisipasi. */
+export const trFeedbackAnonim = sqliteTable("tr_feedback_anonim", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  periode: text("periode").notNull(),
+  rating: integer("rating").notNull(),
+  komentar: text("komentar"),
+});
