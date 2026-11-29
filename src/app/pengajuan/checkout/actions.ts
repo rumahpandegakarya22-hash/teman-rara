@@ -6,6 +6,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { trCheckoutRequest, trExitSurvey } from "@/db/schema";
+import { pesanAman } from "@/lib/anonim";
 import { NAMA_RATING, NAMA_TEKS, NAMA_YA_TIDAK } from "@/lib/exit-survey";
 import { adaCheckoutMenunggu } from "@/lib/pengajuan";
 import { kirimKePengelola } from "@/lib/push";
@@ -101,7 +102,7 @@ export async function kirimPengajuanCheckout(
       }
     });
   } catch (e) {
-    console.error("[pengajuan-checkout] gagal:", e);
+    console.error("[pengajuan-checkout] gagal:", pesanAman(e));
     return { error: "Gagal menyimpan pengajuan. Coba lagi sebentar." };
   }
 
@@ -139,7 +140,7 @@ export async function batalkanCheckout(_prev: BatalState, formData: FormData): P
       .returning({ id: trCheckoutRequest.id });
     if (hasil.length === 0) return { error: "Pengajuan sudah diproses pengelola, tidak bisa dibatalkan." };
   } catch (e) {
-    console.error("[pengajuan-checkout] batal gagal:", e);
+    console.error("[pengajuan-checkout] batal gagal:", pesanAman(e));
     return { error: "Gagal membatalkan. Coba lagi." };
   }
 

@@ -3,7 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
-import { trFeedbackRutin } from "@/db/schema";
+import { trFeedbackAnonim, trFeedbackPartisipasi } from "@/db/schema";
+import { pesanAman } from "@/lib/anonim";
+import { sudahIsiFeedbackBulanIni } from "@/lib/feedback-rutin";
 import { getPenghuniAktif } from "@/lib/tenant";
 import { hariIniWIB } from "@/lib/waktu";
 
@@ -14,7 +16,7 @@ const schema = z.object({
 
 export type FeedbackState = { error?: string; sukses?: boolean };
 
-/** Satu isian per penghuni per bulan; PK (id_penghuni, periode) menolak kiriman ganda. */
+/** Partisipasi dan jawaban satu transaksi, sengaja tanpa penghubung antar barisnya. */
 export async function kirimFeedbackRutin(_prev: FeedbackState, formData: FormData): Promise<FeedbackState> {
   const penghuni = await getPenghuniAktif();
   if (!penghuni) return { error: "Kamu belum terhubung ke kamar mana pun." };
@@ -22,17 +24,29 @@ export async function kirimFeedbackRutin(_prev: FeedbackState, formData: FormDat
   const parsed = schema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Isian belum benar." };
 
-  const hasil = await db
-    .insert(trFeedbackRutin)
-    .values({
-      id_penghuni: penghuni.id_penghuni,
-      periode: hariIniWIB().slice(0, 7),
-      rating: parsed.data.rating,
-      komentar: parsed.data.komentar || null,
-    })
-    .onConflictDoNothing()
-    .returning({ id: trFeedbackRutin.id_penghuni });
-  if (hasil.length === 0) return { error: "Kamu sudah mengisi feedback bulan ini." };
+  const sudah = { error: "Kamu sudah mengisi feedback bulan ini." };
+  const periode = hariIniWIB().slice(0, 7);
+  try {
+    // Termasuk tabel lama, yang tidak terlindung PK tabel partisipasi.
+    if (await sudahIsiFeedbackBulanIni(penghuni.id_penghuni)) return sudah;
+
+    const tersimpan = await db.transaction(async (tx) => {
+      const baru = await tx
+        .insert(trFeedbackPartisipasi)
+        .values({ id_penghuni: penghuni.id_penghuni, periode })
+        .onConflictDoNothing()
+        .returning({ periode: trFeedbackPartisipasi.periode });
+      if (baru.length === 0) return false;
+      await tx
+        .insert(trFeedbackAnonim)
+        .values({ periode, rating: parsed.data.rating, komentar: parsed.data.komentar || null });
+      return true;
+    });
+    if (!tersimpan) return sudah;
+  } catch (e) {
+    console.error("[feedback] gagal:", pesanAman(e));
+    return { error: "Gagal menyimpan feedback. Coba lagi sebentar." };
+  }
 
   revalidatePath("/kamar");
   return { sukses: true };

@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { buatDbUji } from "./helpers/db-uji";
 import {
   activeTenant,
@@ -13,6 +13,8 @@ import {
   trCheckoutRequest,
   trComplainSync,
   trExitSurvey,
+  trFeedbackAnonim,
+  trFeedbackPartisipasi,
   trFeedbackRutin,
   trKontrakPersetujuan,
   trPaymentProof,
@@ -20,6 +22,7 @@ import {
   trMasukanAnonim,
   feedback,
 } from "@/db/schema";
+import { hariIniWIB } from "@/lib/waktu";
 
 let uji: Awaited<ReturnType<typeof buatDbUji>>;
 vi.mock("@/db", async () => {
@@ -62,6 +65,21 @@ async function penghuni(id: string, noKamar: number) {
     .insert(activeTenant)
     .values({ kamar_id: `K${noKamar}`, id_penghuni: id, nama_lengkap: id, no_kamar: String(noKamar) });
   getPenghuniAktif.mockResolvedValue({ id_penghuni: id, nama: id, no_kamar: noKamar });
+}
+
+// Insert digagalkan di database supaya error-nya asli DrizzleQueryError (message memuat parameter query).
+async function saatInsertGagal<T>(tabel: string, fn: () => Promise<T>) {
+  await uji.db.run(
+    sql.raw(`CREATE TRIGGER uji_gagal BEFORE INSERT ON ${tabel} BEGIN SELECT RAISE(ABORT, 'uji gagal'); END`),
+  );
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    const hasil = await fn();
+    return { hasil, tercatat: log.mock.calls.flat().map(String).join(" ") };
+  } finally {
+    log.mockRestore();
+    await uji.db.run(sql.raw("DROP TRIGGER uji_gagal"));
+  }
 }
 
 // redirect() Next melempar error khusus; di test dijadikan nilai kembalian.
@@ -565,6 +583,40 @@ describe("exit survey di pengajuan checkout", () => {
     });
   });
 
+  it("log gagal simpan tidak memuat jawaban survey", async () => {
+    const { kirimPengajuanCheckout } = await import("@/app/pengajuan/checkout/actions");
+    await penghuni("ZZRAHASIA-S3", 43);
+    const sebelum = await uji.db.select().from(trExitSurvey);
+    const { hasil, tercatat } = await saatInsertGagal("tr_exit_survey", () =>
+      kirimPengajuanCheckout({}, form({ ...lengkap, tidak_disukai: "ZZJAWABAN" })),
+    );
+    expect((hasil as { error?: string }).error).toMatch(/Gagal menyimpan/);
+    expect(tercatat).toContain("uji gagal");
+    expect(tercatat).not.toContain("ZZJAWABAN");
+    expect(tercatat).not.toContain("ZZRAHASIA");
+    expect(await uji.db.select().from(trExitSurvey)).toEqual(sebelum);
+  });
+
+  it("log gagal batal tidak memuat parameter query", async () => {
+    const { batalkanCheckout } = await import("@/app/pengajuan/checkout/actions");
+    await penghuni("ZZRAHASIA-S4", 44);
+    const gagal = vi.spyOn(uji.db, "update").mockImplementationOnce(() => {
+      const e = new Error("Failed query: update params: ZZRAHASIA-S4", { cause: new Error("SQLITE_BUSY") });
+      e.name = "DrizzleQueryError";
+      throw e;
+    });
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const f = new FormData();
+    f.set("id", "x");
+    const hasil = await batalkanCheckout({}, f);
+    const tercatat = log.mock.calls.flat().map(String).join(" ");
+    gagal.mockRestore();
+    log.mockRestore();
+    expect(hasil.error).toBeTruthy();
+    expect(tercatat).toContain("DrizzleQueryError: SQLITE_BUSY");
+    expect(tercatat).not.toContain("ZZRAHASIA");
+  });
+
   it("menolak rating di luar 1-5", async () => {
     const { kirimPengajuanCheckout } = await import("@/app/pengajuan/checkout/actions");
     await penghuni("S2", 42);
@@ -574,18 +626,61 @@ describe("exit survey di pengajuan checkout", () => {
 });
 
 describe("feedback rutin", () => {
-  it("satu per bulan per penghuni, rating 1-5", async () => {
+  const f = (rating: string, komentar = "Oke") => {
+    const d = new FormData();
+    d.set("rating", rating);
+    d.set("komentar", komentar);
+    return d;
+  };
+  const isiTabel = async () => ({
+    partisipasi: await uji.db.select().from(trFeedbackPartisipasi),
+    jawaban: await uji.db.select().from(trFeedbackAnonim),
+  });
+
+  it("satu per bulan per penghuni, rating 1-5; jawaban tersimpan tanpa identitas", async () => {
     const { kirimFeedbackRutin } = await import("@/app/feedback/actions");
+    const { sudahIsiFeedbackBulanIni } = await import("@/lib/feedback-rutin");
     await penghuni("F1", 51);
-    const f = (rating: string) => {
-      const d = new FormData();
-      d.set("rating", rating);
-      d.set("komentar", "Oke");
-      return d;
-    };
-    expect(((await kirimFeedbackRutin({}, f("0"))) as { error?: string }).error).toBeTruthy();
+    expect((await kirimFeedbackRutin({}, f("0"))).error).toBeTruthy();
+    expect(await sudahIsiFeedbackBulanIni("F1")).toBe(false);
+
     expect(await kirimFeedbackRutin({}, f("4"))).toEqual({ sukses: true });
-    expect(((await kirimFeedbackRutin({}, f("5"))) as { error?: string }).error).toMatch(/sudah mengisi/);
-    expect(await uji.db.select().from(trFeedbackRutin)).toHaveLength(1);
+    expect(await sudahIsiFeedbackBulanIni("F1")).toBe(true);
+    expect((await kirimFeedbackRutin({}, f("5"))).error).toMatch(/sudah mengisi/);
+
+    const { partisipasi, jawaban } = await isiTabel();
+    expect(partisipasi).toEqual([{ id_penghuni: "F1", periode: hariIniWIB().slice(0, 7) }]);
+    expect(jawaban).toHaveLength(1);
+    expect(jawaban[0]).toMatchObject({ periode: hariIniWIB().slice(0, 7), rating: 4, komentar: "Oke" });
+    expect(Object.keys(jawaban[0]).some((k) => /penghuni|created/i.test(k))).toBe(false);
+    expect(Object.values(jawaban[0])).not.toContain("F1");
+    expect(await uji.db.select().from(trFeedbackRutin)).toHaveLength(0);
+    expect(telegram).not.toHaveBeenCalled();
+  });
+
+  it("isian lama bulan ini di tr_feedback_rutin tetap dihitung", async () => {
+    const { kirimFeedbackRutin } = await import("@/app/feedback/actions");
+    const { sudahIsiFeedbackBulanIni } = await import("@/lib/feedback-rutin");
+    await penghuni("F2", 52);
+    await uji.db.insert(trFeedbackRutin).values({ id_penghuni: "F2", periode: hariIniWIB().slice(0, 7), rating: 3 });
+    const sebelum = await isiTabel();
+    expect(await sudahIsiFeedbackBulanIni("F2")).toBe(true);
+    expect((await kirimFeedbackRutin({}, f("5"))).error).toMatch(/sudah mengisi/);
+    expect(await isiTabel()).toEqual(sebelum);
+  });
+
+  it("jawaban gagal: partisipasi ikut batal dan log tanpa identitas maupun isi", async () => {
+    const { kirimFeedbackRutin } = await import("@/app/feedback/actions");
+    await penghuni("ZZRAHASIA-F3", 53);
+    const sebelum = await isiTabel();
+    const { hasil, tercatat } = await saatInsertGagal("tr_feedback_anonim", () =>
+      kirimFeedbackRutin({}, f("2", "ZZJAWABAN")),
+    );
+    expect(hasil.error).toMatch(/Gagal/);
+    expect(tercatat).toContain("uji gagal");
+    expect(tercatat).not.toContain("ZZRAHASIA");
+    expect(tercatat).not.toContain("ZZJAWABAN");
+    expect(await isiTabel()).toEqual(sebelum);
+    expect(await kirimFeedbackRutin({}, f("2"))).toEqual({ sukses: true });
   });
 });
