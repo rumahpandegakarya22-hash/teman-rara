@@ -303,6 +303,64 @@ describe("kirimPengaduan", () => {
     expect(telegram).not.toHaveBeenCalled();
   });
 
+  it("riwayat anonim: hanya milik sendiri tanpa kode; batal hanya oleh pemilik selagi Menunggu", async () => {
+    const { getMasukanAnonim } = await import("@/lib/request");
+    const { batalkanMasukanAnonim } = await import("@/app/pengaduan/actions");
+    const sebagai = (id: string) =>
+      getPenghuniAktif.mockResolvedValue({ id_penghuni: id, nama: id, no_kamar: 1 });
+    const batal = (id: string) => {
+      const f = new FormData();
+      f.set("id", id);
+      return batalkanMasukanAnonim({}, f);
+    };
+    const status = async (judul: string) => (await anonimBerjudul(judul))[0].status;
+
+    sebagai("RIW-A");
+    await kirim(isiForm("Riwayat A satu", umumAir));
+    await kirim(isiForm("Riwayat A dua", umumAir));
+    sebagai("RIW-B");
+    await kirim(isiForm("Riwayat B", umumAir));
+    await uji.db
+      .update(trMasukanAnonim)
+      .set({ periode: "2020-01", responded_by: "admin" })
+      .where(eq(trMasukanAnonim.judul, "Riwayat A satu"));
+
+    const milikA = await getMasukanAnonim("RIW-A");
+    expect(milikA.map((m) => m.judul)).toEqual(["Riwayat A dua", "Riwayat A satu"]);
+    for (const m of milikA) {
+      expect(m).not.toHaveProperty("kode_samaran");
+      expect(m).not.toHaveProperty("responded_by");
+    }
+    expect((await getMasukanAnonim("RIW-B")).map((m) => m.judul)).toEqual(["Riwayat B"]);
+
+    const [satu, dua] = [milikA[1].id, milikA[0].id];
+    sebagai("RIW-B");
+    expect((await batal(satu)).error).toBeTruthy();
+    expect(await status("Riwayat A satu")).toBe("Menunggu");
+
+    sebagai("RIW-A");
+    expect((await batal("ANM-tidak-ada")).error).toBeTruthy();
+    expect(await batal(satu)).toEqual({});
+    expect(await status("Riwayat A satu")).toBe("Dibatalkan");
+
+    await uji.db.update(trMasukanAnonim).set({ status: "Diproses" }).where(eq(trMasukanAnonim.id, dua));
+    expect((await batal(dua)).error).toBeTruthy();
+    expect(await status("Riwayat A dua")).toBe("Diproses");
+
+    vi.stubEnv("ANONIM_SECRET", "");
+    expect(await getMasukanAnonim("RIW-A")).toEqual([]);
+    expect((await batal(dua)).error).toBeTruthy();
+  });
+
+  it("daftar dan detail beridentitas membawa kolom kategori baru", async () => {
+    const { getDaftarPengaduan, getPengaduan } = await import("@/lib/request");
+    await penghuni("G6", 26);
+    const hasil = await kirim(isiForm("Meja patah", { subkategori: "Lainnya", kategori_lainnya: "meja" }));
+    const kolom = { kelompok: "Fasilitas Kamar", subkategori: "Lainnya", kategori_lainnya: "meja" };
+    expect((await getDaftarPengaduan("G6"))[0]).toMatchObject(kolom);
+    expect(await getPengaduan(hasil.redirect!.split("/").pop()!, "G6")).toMatchObject(kolom);
+  });
+
   it("menolak lebih dari 3 foto", async () => {
     await penghuni("G2", 22);
     const f = isiForm("Air mati");

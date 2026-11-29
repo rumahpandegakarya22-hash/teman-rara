@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { motion } from "motion/react";
 import { AlertCircle } from "lucide-react";
-import { batalkanPengaduan, type BatalState } from "@/app/pengaduan/actions";
+import type { batalkanPengaduan, BatalState } from "@/app/pengaduan/actions";
 import { FlowButton } from "@/components/ui/flow-button";
 
 function Tombol() {
@@ -28,8 +28,16 @@ function Tombol() {
  * Item 6 — layout animation: tinggi kartu ikut menyesuaikan saat berpindah
  * antara tombol tunggal dan panel konfirmasi.
  */
-export default function TombolBatalPengaduan({ idComplain }: { idComplain: string }) {
-  const [state, action] = useActionState<BatalState, FormData>(batalkanPengaduan, {});
+export default function TombolBatalPengaduan({
+  id,
+  aksi,
+  namaField,
+}: {
+  id: string;
+  aksi: typeof batalkanPengaduan;
+  namaField: "id" | "id_complain";
+}) {
+  const [state, action] = useActionState<BatalState, FormData>(aksi, {});
   const [konfirmasi, setKonfirmasi] = useState(false);
 
   return (
@@ -48,7 +56,7 @@ export default function TombolBatalPengaduan({ idComplain }: { idComplain: strin
             kendalanya masih ada, kamu bisa mengajukan pengaduan baru.
           </p>
           <form action={action} className="flex flex-col gap-2">
-            <input type="hidden" name="id_complain" value={idComplain} />
+            <input type="hidden" name={namaField} value={id} />
             <Tombol />
             <button
               type="button"

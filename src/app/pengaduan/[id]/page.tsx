@@ -3,9 +3,10 @@ import { notFound, redirect } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import StatusPengaduan from "@/components/status-pengaduan";
 import TombolBatalPengaduan from "@/components/tombol-batal-pengaduan";
+import { batalkanPengaduan } from "@/app/pengaduan/actions";
 import { formatTanggal } from "@/lib/format";
 import { wajibMasuk } from "@/lib/guard";
-import { LABEL_KATEGORI, normalisasiStatus, STATUS_BISA_BATAL } from "@/lib/kategori";
+import { normalisasiStatus, STATUS_BISA_BATAL, teksKategori } from "@/lib/kategori";
 import { getPengaduan } from "@/lib/request";
 import { getPenghuniAktif } from "@/lib/tenant";
 
@@ -37,7 +38,7 @@ export default async function DetailPengaduanPage({ params }: { params: Promise<
       <article className="mt-2 flex flex-col gap-6">
         <header>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="t-overline text-fg-secondary">{LABEL_KATEGORI[aduan.category]}</span>
+            <span className="t-overline text-fg-secondary">{teksKategori(aduan)}</span>
             <StatusPengaduan status={aduan.status} />
           </div>
           <h1 className="t-h1 mt-2">{aduan.title}</h1>
@@ -90,7 +91,9 @@ export default async function DetailPengaduanPage({ params }: { params: Promise<
           </section>
         )}
 
-        {bisaDibatalkan && <TombolBatalPengaduan idComplain={aduan.id_complain} />}
+        {bisaDibatalkan && (
+          <TombolBatalPengaduan id={aduan.id_complain} aksi={batalkanPengaduan} namaField="id_complain" />
+        )}
       </article>
     </main>
   );

@@ -220,3 +220,44 @@ export async function batalkanPengaduan(
   revalidatePath(`/pengaduan/${id}`);
   return {};
 }
+
+/** Seperti batalkanPengaduan, tapi pemiliknya dibuktikan lewat kode samaran. */
+export async function batalkanMasukanAnonim(
+  _prev: BatalState,
+  formData: FormData,
+): Promise<BatalState> {
+  const penghuni = await getPenghuniAktif();
+  if (!penghuni) return { error: "Kamu belum terhubung ke kamar mana pun." };
+
+  const id = String(formData.get("id") ?? "").trim();
+  if (!id) return { error: "Masukan tidak dikenali." };
+  if (!anonimSiap()) return { error: "Masukan anonim belum bisa dibatalkan. Hubungi pengelola." };
+
+  try {
+    const [baris] = await db
+      .select({ kode_samaran: trMasukanAnonim.kode_samaran })
+      .from(trMasukanAnonim)
+      .where(eq(trMasukanAnonim.id, id))
+      .limit(1);
+    // Pesan sama untuk "tidak ada" dan "milik orang lain".
+    if (!baris || baris.kode_samaran !== (await kodeSamaran(penghuni.id_penghuni, id))) {
+      return { error: "Masukan tidak dikenali." };
+    }
+
+    const hasil = await db
+      .update(trMasukanAnonim)
+      .set({ status: "Dibatalkan" })
+      .where(and(eq(trMasukanAnonim.id, id), inArray(trMasukanAnonim.status, STATUS_BISA_BATAL)))
+      .returning({ id: trMasukanAnonim.id });
+
+    if (hasil.length === 0) {
+      return { error: "Masukan ini sudah ditangani pengelola, jadi tidak bisa dibatalkan lagi." };
+    }
+  } catch (e) {
+    console.error("[pengaduan] batal masukan anonim gagal:", pesanAman(e));
+    return { error: "Gagal membatalkan masukan. Coba lagi sebentar." };
+  }
+
+  revalidatePath("/pengaduan");
+  return {};
+}

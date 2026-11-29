@@ -1,13 +1,17 @@
 import "server-only";
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { feedback, tenantComplain, trComplainPhoto } from "@/db/schema";
+import { feedback, tenantComplain, trComplainPhoto, trMasukanAnonim } from "@/db/schema";
+import { anonimSiap, kodeSamaran } from "@/lib/anonim";
 
 export function getDaftarPengaduan(idPenghuni: string, limit = 30) {
   return db
     .select({
       id_complain: tenantComplain.id_complain,
       category: tenantComplain.category,
+      kelompok: tenantComplain.kelompok,
+      subkategori: tenantComplain.subkategori,
+      kategori_lainnya: tenantComplain.kategori_lainnya,
       title: tenantComplain.title,
       status: tenantComplain.status,
       reported_at: tenantComplain.reported_at,
@@ -31,6 +35,9 @@ export async function getPengaduan(idComplain: string, idPenghuni: string) {
     .select({
       id_complain: tenantComplain.id_complain,
       category: tenantComplain.category,
+      kelompok: tenantComplain.kelompok,
+      subkategori: tenantComplain.subkategori,
+      kategori_lainnya: tenantComplain.kategori_lainnya,
       title: tenantComplain.title,
       description: tenantComplain.description,
       status: tenantComplain.status,
@@ -84,4 +91,35 @@ export async function getDaftarMasukan(idPenghuni: string, limit = 30) {
       tanggal: r.reported_at ?? cocok?.[1] ?? null,
     };
   });
+}
+
+/**
+ * Masukan anonim milik penghuni. Tabelnya tanpa id penghuni, jadi kepemilikan
+ * hanya bisa dicek dengan menghitung ulang kode tiap baris.
+ */
+export async function getMasukanAnonim(idPenghuni: string) {
+  if (!anonimSiap()) return [];
+
+  // ponytail: memindai seluruh tabel, cukup sampai beberapa ribu baris; lewat itu batasi per periode.
+  const rows = await db
+    .select({
+      id: trMasukanAnonim.id,
+      kode_samaran: trMasukanAnonim.kode_samaran,
+      jenis: trMasukanAnonim.jenis,
+      category: trMasukanAnonim.category,
+      kelompok: trMasukanAnonim.kelompok,
+      subkategori: trMasukanAnonim.subkategori,
+      kategori_lainnya: trMasukanAnonim.kategori_lainnya,
+      judul: trMasukanAnonim.judul,
+      isi: trMasukanAnonim.isi,
+      periode: trMasukanAnonim.periode,
+      status: trMasukanAnonim.status,
+      response_note: trMasukanAnonim.response_note,
+      responded_at: trMasukanAnonim.responded_at,
+    })
+    .from(trMasukanAnonim)
+    .orderBy(desc(trMasukanAnonim.periode));
+
+  const kode = await Promise.all(rows.map((r) => kodeSamaran(idPenghuni, r.id)));
+  return rows.flatMap(({ kode_samaran, ...r }, i) => (kode_samaran === kode[i] ? [r] : []));
 }
