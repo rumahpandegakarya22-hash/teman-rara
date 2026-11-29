@@ -95,6 +95,8 @@ Riwayat penghuni: server membaca semua baris, menghitung ulang kode dengan id pe
 - KPI waktu respons pengaduan hanya menghitung komplain beridentitas, karena komplain anonim tidak menyimpan tanggal kirim.
 - Rekap feedback bulanan dan exit survey: tidak dibuat di versi ini (belum ada layarnya sekarang). Saat dibuat: gabungan saja, minimal 5 jawaban.
 
+Grafik mingguan laporan Kinerja Admin menghitung Komplain anonim di titik terpisah "Anonim", karena minggu kirimnya tidak disimpan.
+
 ## Batas anonimitas
 - Orang yang memegang database dan `ANONIM_SECRET` sekaligus bisa mencocokkan pengirim. Akses Cloudflare yang bisa memasang atau mengganti kode Worker sama kuatnya.
 - Pengelola dengan akses database bisa membandingkan isi sebelum dan sesudah (riwayat/cadangan) untuk memperkirakan waktu kirim. Jam notifikasi Telegram komplain anonim juga terlihat.
