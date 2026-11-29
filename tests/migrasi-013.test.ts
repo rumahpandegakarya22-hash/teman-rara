@@ -34,6 +34,20 @@ describe("migrasi 013", () => {
     }
   });
 
+  // Daftar persis: kolom baru hanya boleh masuk lewat perubahan tes ini.
+  it.each([
+    [
+      "tr_masukan_anonim",
+      [
+        "id", "kode_samaran", "jenis", "category", "kelompok", "subkategori", "kategori_lainnya",
+        "judul", "isi", "periode", "status", "response_note", "responded_by", "responded_at",
+      ],
+    ],
+    ["tr_feedback_anonim", ["id", "periode", "rating", "komentar"]],
+  ])("kolom %s persis", async (tabel, daftar) => {
+    expect(await kolom(tabel)).toEqual(daftar);
+  });
+
   it("tenant_complain punya tiga kolom baru", async () => {
     expect(await kolom("tenant_complain")).toEqual(
       expect.arrayContaining(["kelompok", "subkategori", "kategori_lainnya"]),

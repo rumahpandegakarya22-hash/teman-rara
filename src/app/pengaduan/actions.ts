@@ -165,7 +165,7 @@ export async function kirimPengaduan(
 
   await kirimKePengelola({
     title: "Pengaduan baru",
-    body: `${penghuni.nama} (Kamar ${penghuni.no_kamar}) [${category}]: ${title}`,
+    body: `${penghuni.nama} (Kamar ${penghuni.no_kamar}) [${teksKategori(kolomKategori)}]: ${title}`,
   });
   revalidatePath("/pengaduan");
   redirect(`/pengaduan/${idComplain}`);

@@ -99,6 +99,12 @@ Riwayat penghuni: server membaca semua baris, menghitung ulang kode dengan id pe
 - Orang yang memegang database dan `ANONIM_SECRET` sekaligus bisa mencocokkan pengirim. Akses Cloudflare yang bisa memasang atau mengganti kode Worker sama kuatnya.
 - Pengelola dengan akses database bisa membandingkan isi sebelum dan sesudah (riwayat/cadangan) untuk memperkirakan waktu kirim. Jam notifikasi Telegram komplain anonim juga terlihat.
 - Isi dan gaya tulisan bisa mengungkap penulis. Responden yang sedikit juga.
+- Dengan dua cadangan, atau pemulihan ke titik waktu tertentu (point-in-time restore) Turso, pemegang database bisa langsung memasangkan baris baru di `tr_feedback_partisipasi` (ada `id_penghuni`) dengan baris baru di `tr_feedback_anonim`.
+- Exit survey disimpan per bulan, dalam transaksi yang sama dengan pengajuan checkout. Kalau checkout hanya 1-3 per bulan, pengisinya bisa ditebak dari jumlahnya saja.
+- Orang yang bisa membuka Workers Logs bisa mencocokkan jam request dengan jam pesan Telegram, lalu menghubungkannya dengan orang tertentu.
+- Karena itu cadangan database harus disimpan di tempat yang tidak bisa diakses pengelola. Akses Turso dan Workers Logs juga begitu.
+
+Keputusan terbuka: pengiriman anonim belum dibatasi (tanpa rate limit).
 
 ## Pengujian
 Vitest: aturan anonim per jenis dan subkategori; teks Lainnya wajib hanya saat Lainnya; baris anonim tidak memuat id, nama, atau kamar; penghuni hanya melihat dan membatalkan miliknya; secret kosong ditolak; notifikasi tanpa nama dan kamar; feedback ganda tetap ditolak. Perbarui `cek-skema` dan `scripts/setup-replika.mjs`.

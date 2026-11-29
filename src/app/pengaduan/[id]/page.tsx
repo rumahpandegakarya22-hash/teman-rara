@@ -38,7 +38,7 @@ export default async function DetailPengaduanPage({ params }: { params: Promise<
       <article className="mt-2 flex flex-col gap-6">
         <header>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="t-overline text-fg-secondary">{teksKategori(aduan)}</span>
+            <span className="t-overline min-w-0 break-words text-fg-secondary">{teksKategori(aduan)}</span>
             <StatusPengaduan status={aduan.status} />
           </div>
           <h1 className="t-h1 mt-2">{aduan.title}</h1>

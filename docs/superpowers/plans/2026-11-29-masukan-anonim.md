@@ -204,11 +204,35 @@ export async function komplainAnonimUntukLaporan(db: Client, bulan: { dari: stri
 
 ## Rilis (manual, tiap langkah menunggu persetujuan pengguna)
 
-1. Cadangkan database produksi (`OPS/scripts/backup-turso.ts`).
+Syarat sebelum langkah 2 (migrasi 013):
+
+- Cek produksi, hanya baca:
+  - `SELECT COUNT(*) FROM tr_exit_survey WHERE id IS NULL` hasilnya harus 0.
+  - `PRAGMA table_info(tr_exit_survey)` harus sama dengan 012.
+  - `PRAGMA table_info(tenant_complain)` belum boleh punya `kelompok`, `subkategori`, `kategori_lainnya`.
+  - Daftar trigger, view, dan index: `SELECT type, name, tbl_name, sql FROM sqlite_master WHERE type IN ('trigger','view','index')`. Periksa yang menyangkut `tr_exit_survey` (rebuild menghapus trigger dan index tabel lama) dan `tenant_complain`.
+  - `PRAGMA quick_check` hasilnya `ok`.
+  - Catat jumlah baris `tr_exit_survey`, `tenant_complain`, `tr_feedback_rutin`.
+- Uji coba 013 pada salinan produksi (branch Turso, atau cadangan yang dimuat ke database `file:`).
+- Setelah migrasi (di salinan, lalu di produksi), bandingkan jumlah baris dengan catatan. Harus sama.
+
+Syarat sebelum langkah 4 (merge OPS): typecheck bersih, dan preview build Vercel berhasil tanpa menulis ke database produksi.
+
+Syarat sebelum langkah 5: pastikan `ANONIM_SECRET` sampai ke Worker (cek `npx wrangler secret list`; kiriman anonim di langkah 6 membuktikan nilainya terbaca).
+
+1. Cadangkan database produksi (`OPS/scripts/backup-turso.ts`). Simpan cadangan di tempat yang tidak bisa diakses pengelola.
 2. Jalankan migrasi 013: `node --env-file=.env scripts/migrasi.mjs db/migrations/013_masukan_anonim.sql --ya-ini-produksi`, lalu `npm run db:cek-skema`.
 3. Pasang kunci: `npx wrangler secret put ANONIM_SECRET` (nilai acak ≥32 karakter, dimasukkan pengguna sendiri; simpan cadangannya di tempat yang tidak diakses pengelola).
 4. Merge dan deploy OPS.
 5. Merge TR ke `master` (otomatis deploy).
-6. Uji satu masukan per jalur di produksi bersama pengguna.
+6. Uji tiap jalur di produksi bersama pengguna:
+   - Komplain Fasilitas Kamar: tersimpan dengan nama dan kamar.
+   - Komplain Fasilitas Umum: pesan Telegram masuk tanpa nama dan kamar.
+   - Saran: tidak ada pesan Telegram.
+   - Pembatalan masukan anonim oleh pengirimnya.
+   - Tanggapan pengelola dari Ops terlihat di riwayat penghuni.
+   - Feedback bulanan.
+
+Rollback: membalikkan (revert) salah satu aplikasi aman di skema baru, skema tidak perlu dikembalikan. Selama Ops dibalikkan tetapi Teman Rara belum, masukan anonim tetap tersimpan namun tidak tampil di Ops.
 
 Data lama yang masih beridentitas tidak diubah oleh rencana ini.

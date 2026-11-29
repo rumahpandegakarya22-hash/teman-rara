@@ -212,6 +212,7 @@ describe("kirimPengaduan", () => {
     expect(simpanGambar).toHaveBeenCalledTimes(1);
     expect(telegram.mock.calls.at(-1)?.[0]).toContain("Pengaduan baru");
     expect(telegram.mock.calls.at(-1)?.[0]).toContain("G1 (Kamar 21)");
+    expect(telegram.mock.calls.at(-1)?.[0]).toContain("[Fasilitas Kamar · Furniture Kamar]");
     expect(telegram.mock.calls.at(-1)?.[0]).toContain("Lemari rusak");
   });
 
