@@ -525,16 +525,6 @@ describe("simpanProfil", () => {
   });
 });
 
-describe("pindah kamar dinonaktifkan", () => {
-  it("menolak pengajuan tanpa menyimpan", async () => {
-    const { kirimPengajuanPindah } = await import("@/app/pengajuan/pindah/actions");
-    await penghuni("P2", 72);
-    const r = await kirimPengajuanPindah({}, new FormData());
-    expect(r.error).toMatch(/dinonaktifkan/);
-    expect(telegram).not.toHaveBeenCalled();
-  });
-});
-
 describe("exit survey di pengajuan checkout", () => {
   const form = (extra: Record<string, string> = {}) => {
     const f = new FormData();

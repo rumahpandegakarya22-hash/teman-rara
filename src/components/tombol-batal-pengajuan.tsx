@@ -5,7 +5,6 @@ import { useFormStatus } from "react-dom";
 import { motion } from "motion/react";
 import { AlertCircle } from "lucide-react";
 import { batalkanCheckout } from "@/app/pengajuan/checkout/actions";
-import { batalkanPindah } from "@/app/pengajuan/pindah/actions";
 import { FlowButton } from "@/components/ui/flow-button";
 
 type BatalState = { error?: string };
@@ -24,9 +23,8 @@ function Tombol() {
   );
 }
 
-export default function TombolBatalPengajuan({ jenis, id }: { jenis: "checkout" | "pindah"; id: string }) {
-  const aksi = jenis === "checkout" ? batalkanCheckout : batalkanPindah;
-  const [state, action] = useActionState<BatalState, FormData>(aksi, {});
+export default function TombolBatalPengajuan({ id }: { id: string }) {
+  const [state, action] = useActionState<BatalState, FormData>(batalkanCheckout, {});
   const [konfirmasi, setKonfirmasi] = useState(false);
 
   return (

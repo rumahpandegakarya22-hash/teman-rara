@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeftRight, BedDouble, ChevronRight, LogOut, ReceiptText, Sofa } from "lucide-react";
+import { BedDouble, ChevronRight, LogOut, ReceiptText, Sofa } from "lucide-react";
 import DetailTagihan from "@/components/detail-tagihan";
 import KalkulatorSewa from "@/components/kalkulator-sewa";
 import KartuFeedbackRutin from "@/components/kartu-feedback-rutin";
@@ -12,7 +12,6 @@ import WifiCard from "@/components/wifi-card";
 import { sudahIsiFeedbackBulanIni } from "@/lib/feedback-rutin";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import { wajibMasuk } from "@/lib/guard";
-import { PINDAH_KAMAR_AKTIF } from "@/lib/pengajuan";
 import { getRiwayatBukti, getSesiPenghuni, getTagihanTerbaru, getTunggakanLama } from "@/lib/tenant";
 import { hariIniWIB, selisihHari } from "@/lib/waktu";
 
@@ -185,19 +184,6 @@ export default async function KamarPage() {
             </span>
             <ChevronRight size={20} className="icon-flow shrink-0 text-fg-secondary" aria-hidden />
           </Link>
-          {PINDAH_KAMAR_AKTIF && (
-          <Link
-            href="/pengajuan/pindah"
-            className="btn-anim flex min-h-12 items-center gap-3 rounded-lg border border-line bg-raised p-5 elev-1"
-          >
-            <ArrowLeftRight size={20} className="shrink-0 text-action" aria-hidden />
-            <span className="flex-1">
-              <span className="t-body block font-medium">Pindah Kamar</span>
-              <span className="t-caption text-fg-secondary">Ajukan pindah ke kamar kosong lain</span>
-            </span>
-            <ChevronRight size={20} className="icon-flow shrink-0 text-fg-secondary" aria-hidden />
-          </Link>
-          )}
         </div>
       </section>
       </StaggerItem>
