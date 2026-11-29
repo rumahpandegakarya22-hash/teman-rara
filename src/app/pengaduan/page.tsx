@@ -130,7 +130,7 @@ export default async function PengaduanPage({
                 {m.response_note && (
                   <div className="mt-3 border-t border-line pt-3">
                     <h4 className="t-label">Tanggapan Pengelola</h4>
-                    <p className="t-body mt-1 whitespace-pre-line">{m.response_note}</p>
+                    <p className="t-body mt-1 whitespace-pre-line break-words">{m.response_note}</p>
                     {m.responded_at && (
                       <p className="t-caption mt-1 text-fg-secondary">{formatTanggal(m.responded_at)}</p>
                     )}
@@ -138,7 +138,7 @@ export default async function PengaduanPage({
                 )}
                 {STATUS_BISA_BATAL.includes(normalisasiStatus(m.status)) && (
                   <div className="mt-4">
-                    <TombolBatalPengaduan id={m.id} aksi={batalkanMasukanAnonim} namaField="id" />
+                    <TombolBatalPengaduan id={m.id} aksi={batalkanMasukanAnonim} namaField="id" polos />
                   </div>
                 )}
               </li>

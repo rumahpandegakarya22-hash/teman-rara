@@ -9,18 +9,63 @@ import {
   DESKRIPSI_JENIS,
   JENIS_MASUKAN,
   KATEGORI,
+  KELOMPOK,
   LABEL_KATEGORI,
+  SUBKATEGORI,
+  beridentitas,
   jadiTiket,
   type JenisMasukan,
-  type Kategori,
+  type Kelompok,
 } from "@/lib/kategori";
+import KalimatAnonim from "@/components/kalimat-anonim";
 import { FlowButton } from "@/components/ui/flow-button";
 import { UploadCardShell } from "@/components/ui/file-upload-card";
 import { kompresGambar } from "@/lib/kompres-gambar";
 
 const MAKS_FOTO = 3;
 
-function SubmitButton({ jenis }: { jenis: JenisMasukan }) {
+const daftarSubkategori = (jenis: JenisMasukan, kelompok: Kelompok): readonly string[] =>
+  jadiTiket(jenis) ? SUBKATEGORI[kelompok] : KATEGORI.map((k) => LABEL_KATEGORI[k]);
+
+function Pilihan<T extends string>({
+  judul,
+  nama,
+  opsi,
+  nilai,
+  onPilih,
+}: {
+  judul: string;
+  nama: string;
+  opsi: readonly T[];
+  nilai: string;
+  onPilih: (v: T) => void;
+}) {
+  return (
+    <fieldset>
+      <legend className="t-label mb-3">{judul}</legend>
+      <input type="hidden" name={nama} value={nilai} />
+      <div className="flex flex-wrap gap-2">
+        {opsi.map((o) => (
+          <button
+            key={o}
+            type="button"
+            onClick={() => onPilih(o)}
+            aria-pressed={nilai === o}
+            className={`btn-anim min-h-12 rounded-full border px-4 t-label ${
+              nilai === o
+                ? "border-action bg-action text-on-action"
+                : "border-line bg-raised text-fg-secondary"
+            }`}
+          >
+            {o}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function SubmitButton({ jenis, identitas }: { jenis: JenisMasukan; identitas: boolean }) {
   const { pending } = useFormStatus();
   return (
     <FlowButton
@@ -28,7 +73,7 @@ function SubmitButton({ jenis }: { jenis: JenisMasukan }) {
       disabled={pending}
       className="btn-anim min-h-12 w-full rounded-md bg-action px-6 t-label text-on-action active:bg-action-pressed disabled:bg-sunken disabled:text-fg-disabled"
     >
-      {pending ? "Mengirim…" : jadiTiket(jenis) ? "Simpan Pengaduan" : `Kirim ${jenis}`}
+      {pending ? "Mengirim…" : identitas ? "Simpan Pengaduan" : `Kirim ${jenis}`}
     </FlowButton>
   );
 }
@@ -36,9 +81,18 @@ function SubmitButton({ jenis }: { jenis: JenisMasukan }) {
 export default function FormPengaduan() {
   const [state, action] = useActionState<PengaduanState, FormData>(kirimPengaduan, {});
   const [jenis, setJenis] = useState<JenisMasukan>(JENIS_MASUKAN[0]);
-  // Ambil dari daftar, bukan tulis manual: nilainya harus persis sama dengan
-  // CHECK(category) di tenant_complain, kalau meleset database menolak.
-  const [kategori, setKategori] = useState<Kategori>(KATEGORI[0]);
+  const [kelompok, setKelompok] = useState<Kelompok>("Fasilitas Umum");
+  const [subkategori, setSubkategori] = useState(SUBKATEGORI["Fasilitas Umum"][0]);
+  const identitas = beridentitas(jenis, kelompok, subkategori);
+
+  // Pilihan pertama tidak pernah "Lainnya", jadi isian "Sebutkan lainnya" ikut terbuang.
+  const gantiPilihan = (j: JenisMasukan, k: Kelompok) => {
+    if (j === jenis && k === kelompok) return;
+    setJenis(j);
+    setKelompok(k);
+    setSubkategori(daftarSubkategori(j, k)[0]);
+  };
+
   const [pratinjau, setPratinjau] = useState<{ url: string; file: File }[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -72,14 +126,16 @@ export default function FormPengaduan() {
   // menyusun ulang FormData supaya isinya persis yang terlihat di pratinjau.
   const kirim = (formData: FormData) => {
     formData.delete("foto");
-    // Foto yang sempat dipilih lalu jenisnya diganti ke Saran/Kritik tidak ikut
-    // terkirim — kalau ikut, berkasnya terunggah ke Drive tanpa pernah dirujuk.
-    if (jadiTiket(jenis)) for (const { file } of pratinjau) formData.append("foto", file);
+    // Foto yang sempat dipilih lalu pilihannya diganti ke anonim tidak ikut
+    // terkirim: masukan anonim tidak menyimpan lampiran.
+    if (identitas) for (const { file } of pratinjau) formData.append("foto", file);
     return action(formData);
   };
 
   return (
     <form action={kirim} className="flex flex-col gap-6">
+      <KalimatAnonim />
+
       {state.error && (
         <p role="alert" className="flex items-start gap-2 rounded-md bg-red-100 p-4 t-body-sm text-red-600">
           <AlertCircle size={20} className="shrink-0" aria-hidden />
@@ -95,7 +151,7 @@ export default function FormPengaduan() {
             <button
               key={j}
               type="button"
-              onClick={() => setJenis(j)}
+              onClick={() => gantiPilihan(j, kelompok)}
               aria-pressed={jenis === j}
               className={`btn-anim min-h-12 rounded-md border px-4 py-3 text-left ${
                 jenis === j ? "border-action bg-raised" : "border-line bg-raised"
@@ -108,27 +164,49 @@ export default function FormPengaduan() {
         </div>
       </fieldset>
 
-      <fieldset>
-        <legend className="t-label mb-3">Terkait</legend>
-        <input type="hidden" name="category" value={kategori} />
-        <div className="flex flex-wrap gap-2">
-          {KATEGORI.map((k) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => setKategori(k)}
-              aria-pressed={kategori === k}
-              className={`btn-anim min-h-12 rounded-full border px-4 t-label ${
-                kategori === k
-                  ? "border-action bg-action text-on-action"
-                  : "border-line bg-raised text-fg-secondary"
-              }`}
-            >
-              {LABEL_KATEGORI[k]}
-            </button>
-          ))}
+      {jadiTiket(jenis) && (
+        <Pilihan
+          judul="Kategori"
+          nama="kelompok"
+          opsi={KELOMPOK}
+          nilai={kelompok}
+          onPilih={(k) => gantiPilihan(jenis, k)}
+        />
+      )}
+
+      <div className="flex flex-col gap-3">
+        <Pilihan
+          judul={jadiTiket(jenis) ? "Subkategori" : "Terkait"}
+          nama="subkategori"
+          opsi={daftarSubkategori(jenis, kelompok)}
+          nilai={subkategori}
+          onPilih={setSubkategori}
+        />
+        <div aria-live="polite">
+          <p className="t-label">{identitas ? "Nama dan kamar kamu disertakan" : "Anonim"}</p>
+          {!identitas && (
+            <p className="t-body-sm mt-1 text-fg-secondary">
+              Jangan tulis nama atau nomor kamar. Sebutkan lokasi masalahnya, misalnya kamar mandi lantai 2.
+            </p>
+          )}
         </div>
-      </fieldset>
+      </div>
+
+      {subkategori === "Lainnya" && (
+        <div>
+          <label htmlFor="kategori_lainnya" className="t-label mb-2 block">
+            Sebutkan lainnya
+          </label>
+          <input
+            id="kategori_lainnya"
+            name="kategori_lainnya"
+            required
+            minLength={3}
+            maxLength={100}
+            className="min-h-12 w-full rounded-md border border-line bg-raised px-4 t-body focus:border-action"
+          />
+        </div>
+      )}
 
       <div>
         <label htmlFor="title" className="t-label mb-2 block">
@@ -139,7 +217,7 @@ export default function FormPengaduan() {
           name="title"
           required
           minLength={3}
-          maxLength={120}
+          maxLength={100}
           placeholder="Contoh: Lampu kamar mati"
           className="min-h-12 w-full rounded-md border border-line bg-raised px-4 t-body focus:border-action"
         />
@@ -161,9 +239,7 @@ export default function FormPengaduan() {
         />
       </div>
 
-      {/* Foto hanya relevan untuk Komplain — Saran/Kritik masuk tabel feedback
-          yang memang tidak punya relasi lampiran. */}
-      <div hidden={!jadiTiket(jenis)}>
+      <div hidden={!identitas}>
         <p className="t-label mb-2">
           Foto bukti <span className="text-fg-secondary">(opsional, maks {MAKS_FOTO})</span>
         </p>
@@ -240,7 +316,7 @@ export default function FormPengaduan() {
         )}
       </div>
 
-      <SubmitButton jenis={jenis} />
+      <SubmitButton jenis={jenis} identitas={identitas} />
     </form>
   );
 }

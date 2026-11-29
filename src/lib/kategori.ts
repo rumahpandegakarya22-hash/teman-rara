@@ -18,15 +18,13 @@ export type Kategori = (typeof KATEGORI)[number];
 
 /**
  * Jenis masukan. Nilainya harus sama persis dengan setting
- * `LOGBOOK_FEEDBACK:Kategori` di Mini Apps Ops, karena keduanya menulis ke
- * tabel yang sama dan handler Ops membedakan tujuan tabel dari string ini.
+ * `LOGBOOK_FEEDBACK:Kategori` di Mini Apps Ops.
  *
- * Komplain  → tabel `tenant_complain` (tiket, ada status & foto bukti)
- * Saran     → tabel `feedback`
- * Kritik    → tabel `feedback`
+ * Tujuan kiriman penghuni (lihat `beridentitas`):
+ * Komplain Fasilitas Kamar → `tenant_complain` (tiket, ada status & foto bukti)
+ * Komplain Fasilitas Umum, Saran, Kritik → `tr_masukan_anonim` (tanpa identitas)
  *
- * Sebelum ini semua yang dikirim penghuni dipaksa jadi Komplain, sehingga
- * saran dan kritik tidak pernah tercatat sebagai apa pun.
+ * Input manual di Ops berbeda: Saran & Kritik dari admin masuk tabel `feedback`.
  */
 export const JENIS_MASUKAN = ["Komplain", "Saran", "Kritik"] as const;
 export type JenisMasukan = (typeof JENIS_MASUKAN)[number];
@@ -37,7 +35,7 @@ export const DESKRIPSI_JENIS: Record<JenisMasukan, string> = {
   Kritik: "Masukan atas pelayanan atau pengelolaan",
 };
 
-/** Hanya Komplain yang jadi tiket dengan status & foto yang bisa dipantau. */
+/** Komplain punya kelompok dan status; foto hanya untuk yang `beridentitas`. */
 export const jadiTiket = (jenis: JenisMasukan) => jenis === "Komplain";
 
 export const LABEL_KATEGORI: Record<Kategori, string> = {

@@ -32,16 +32,21 @@ export default function TombolBatalPengaduan({
   id,
   aksi,
   namaField,
+  polos = false,
 }: {
   id: string;
   aksi: typeof batalkanPengaduan;
   namaField: "id" | "id_complain";
+  /** Tanpa bingkai kartu, untuk dipasang di dalam kartu lain. */
+  polos?: boolean;
 }) {
   const [state, action] = useActionState<BatalState, FormData>(aksi, {});
   const [konfirmasi, setKonfirmasi] = useState(false);
+  // "id" = entri anonim, yang bisa berupa Komplain, Saran, atau Kritik.
+  const anonim = namaField === "id";
 
   return (
-    <motion.section layout className="rounded-lg border border-line bg-raised p-5 elev-1">
+    <motion.section layout className={polos ? undefined : "rounded-lg border border-line bg-raised p-5 elev-1"}>
       {state.error && (
         <p role="alert" className="mb-4 flex items-start gap-2 t-body-sm text-danger">
           <AlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden />
@@ -52,8 +57,9 @@ export default function TombolBatalPengaduan({
       {konfirmasi ? (
         <motion.div layout className="flex flex-col gap-4">
           <p className="t-body-sm text-fg-secondary">
-            Pengaduan ini akan ditandai dibatalkan dan tidak lagi ditindaklanjuti pengelola. Kalau
-            kendalanya masih ada, kamu bisa mengajukan pengaduan baru.
+            {anonim
+              ? "Masukan ini akan ditandai dibatalkan dan tidak lagi ditindaklanjuti pengelola. Kalau masih perlu, kamu bisa mengirim masukan baru."
+              : "Pengaduan ini akan ditandai dibatalkan dan tidak lagi ditindaklanjuti pengelola. Kalau kendalanya masih ada, kamu bisa mengajukan pengaduan baru."}
           </p>
           <form action={action} className="flex flex-col gap-2">
             <input type="hidden" name={namaField} value={id} />
@@ -73,7 +79,7 @@ export default function TombolBatalPengaduan({
           onClick={() => setKonfirmasi(true)}
           className="btn-anim min-h-12 w-full rounded-md border border-line px-6 t-label text-fg-secondary active:bg-sunken"
         >
-          Batalkan pengaduan
+          {anonim ? "Batalkan masukan" : "Batalkan pengaduan"}
         </button>
       )}
     </motion.section>
