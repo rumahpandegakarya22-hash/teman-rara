@@ -151,7 +151,7 @@ export default function FormPengaduan() {
             <button
               key={j}
               type="button"
-              onClick={() => gantiPilihan(j, kelompok)}
+              onClick={() => gantiPilihan(j, j === jenis ? kelompok : "Fasilitas Umum")}
               aria-pressed={jenis === j}
               className={`btn-anim min-h-12 rounded-md border px-4 py-3 text-left ${
                 jenis === j ? "border-action bg-raised" : "border-line bg-raised"

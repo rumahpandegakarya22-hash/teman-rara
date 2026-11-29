@@ -268,6 +268,7 @@ describe("kirimPengaduan", () => {
     ["Komplain tanpa kelompok", { kelompok: "" }],
     ["subkategori Saran di luar daftar", { jenis: "Saran", subkategori: "Furniture Kamar" }],
     ["Lainnya berisi spasi", { subkategori: "Lainnya", kategori_lainnya: "  " }],
+    ["Lainnya hanya dua karakter", { subkategori: "Lainnya", kategori_lainnya: "ab" }],
     ["Lainnya terlalu panjang", { jenis: "Kritik", subkategori: "Lainnya", kategori_lainnya: "a".repeat(101) }],
     ["rincian terlalu pendek", { ...umumAir, description: "pendek" }],
   ])("menolak %s tanpa menyimpan", async (_nama, isian) => {

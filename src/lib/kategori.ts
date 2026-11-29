@@ -24,7 +24,7 @@ export type Kategori = (typeof KATEGORI)[number];
  * Komplain Fasilitas Kamar → `tenant_complain` (tiket, ada status & foto bukti)
  * Komplain Fasilitas Umum, Saran, Kritik → `tr_masukan_anonim` (tanpa identitas)
  *
- * Input manual di Ops berbeda: Saran & Kritik dari admin masuk tabel `feedback`.
+ * Input manual di Ops: ketiga jenis masuk `tenant_complain`, dibedakan kolom `tipe`.
  */
 export const JENIS_MASUKAN = ["Komplain", "Saran", "Kritik"] as const;
 export type JenisMasukan = (typeof JENIS_MASUKAN)[number];

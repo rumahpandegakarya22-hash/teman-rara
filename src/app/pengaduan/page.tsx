@@ -94,7 +94,7 @@ export default async function PengaduanPage({
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="t-overline text-fg-secondary">
+                    <span className="t-overline min-w-0 break-words text-fg-secondary">
                       {teksKategori(item)}
                     </span>
                     <StatusPengaduan status={item.status} />
@@ -121,7 +121,7 @@ export default async function PengaduanPage({
               <li key={m.id} className="rounded-lg border border-line bg-raised p-5 elev-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="t-overline text-fg-secondary">Anonim · {m.jenis}</span>
-                  <span className="t-overline text-fg-secondary">· {teksKategori(m)}</span>
+                  <span className="t-overline min-w-0 break-words text-fg-secondary">· {teksKategori(m)}</span>
                   <StatusPengaduan status={m.status} />
                 </div>
                 <h3 className="t-h3 mt-1 break-words">{m.judul}</h3>
