@@ -268,7 +268,7 @@ export async function kirimPendaftaran(
     // kegagalan unggah dokumen dibedakan dari kegagalan simpan data.
     console.error("[pendaftaran] gagal:", e);
     const pesan = e instanceof Error ? e.message : "";
-    if (/drive|oauth|token|invalid_grant|folder/i.test(pesan)) {
+    if (/^r2 |drive|oauth|token|invalid_grant|folder/i.test(pesan)) {
       return { error: "Unggah dokumen gagal (kendala penyimpanan). Coba lagi; kalau tetap gagal, hubungi pengelola." };
     }
     return { error: "Gagal menyimpan pendaftaran. Coba lagi sebentar." };

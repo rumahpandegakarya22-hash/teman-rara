@@ -457,6 +457,29 @@ describe("pendaftaran publik", () => {
     expect(mati.redirect).toMatch(/terkirim/);
   });
 
+  it("R2 gagal: pesan kendala penyimpanan, tidak ada booking tersimpan", async () => {
+    const { kirimPendaftaran } = await import("@/app/pendaftaran/actions");
+    await uji.db.insert(kamar).values({ id_kamar: "K34", no_kamar: 34, tipe_kamar: "Standard" });
+    ip = "8.8.8.8";
+    const sebelum = (await uji.db.select().from(booking)).length;
+    simpanGambar.mockRejectedValueOnce(new Error("R2 upload gagal (403)"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const hasil = (await kirimPendaftaran({}, isi(34))) as { error?: string };
+    log.mockRestore();
+    expect(hasil.error).toMatch(/kendala penyimpanan/);
+    expect(await uji.db.select().from(booking)).toHaveLength(sebelum);
+  });
+
+  it("database gagal setelah unggah ke R2: tidak dilaporkan sebagai kendala penyimpanan", async () => {
+    const { kirimPendaftaran } = await import("@/app/pendaftaran/actions");
+    await uji.db.insert(kamar).values({ id_kamar: "K35", no_kamar: 35, tipe_kamar: "Standard" });
+    ip = "9.9.9.9";
+    simpanGambar.mockResolvedValueOnce(`/api/berkas/r2_penghuni_${"a".repeat(32)}`);
+    simpanGambar.mockResolvedValueOnce(`/api/berkas/r2_pembayaran-dp_${"b".repeat(32)}`);
+    const { hasil } = await saatInsertGagal("tr_pendaftaran", () => kirimPendaftaran({}, isi(35)));
+    expect((hasil as { error?: string }).error).toBe("Gagal menyimpan pendaftaran. Coba lagi sebentar.");
+  });
+
   it("kiriman ke-4 dari IP yang sama dalam sejam ditolak rate limit", async () => {
     const { kirimPendaftaran } = await import("@/app/pendaftaran/actions");
     ip = "3.3.3.3";
