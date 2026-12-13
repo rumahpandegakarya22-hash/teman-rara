@@ -8,14 +8,14 @@ import { getPenghuniAktif } from "@/lib/tenant";
 export const dynamic = "force-dynamic";
 
 /**
- * Menyajikan berkas Drive milik penghuni. Berkas di Drive tidak publik, jadi
+ * Menyajikan berkas milik penghuni (R2 atau Drive). Berkas tidak publik, jadi
  * route ini men-stream ulang HANYA setelah memastikan berkas itu milik penghuni
- * yang meminta. Param adalah Drive fileId.
+ * yang meminta. Param adalah ID berkas.
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ nama: string }> }) {
   const { nama: fileId } = await params;
 
-  // Drive fileId: huruf, angka, dash, underscore. Tolak selain itu (anti-abuse).
+  // ID Drive maupun R2: huruf, angka, dash, underscore. Tolak selain itu (anti-abuse).
   if (!/^[A-Za-z0-9_-]{10,120}$/.test(fileId)) {
     return NextResponse.json({ error: "Berkas tidak valid" }, { status: 400 });
   }

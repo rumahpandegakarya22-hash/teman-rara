@@ -1,5 +1,6 @@
 import "server-only";
 import { driveSiap, getAccessToken, withRetry } from "./google";
+import { ambilR2, jenisDariId, r2Siap, simpanR2 } from "./r2";
 
 export const TIPE_DIIZINKAN = ["image/jpeg", "image/png", "application/pdf"] as const;
 export const UKURAN_MAKS = 2 * 1024 * 1024; // 2 MB
@@ -29,24 +30,28 @@ export async function validasiBerkas(file: File): Promise<HasilValidasi> {
   return { ok: true };
 }
 
-// Jenis berkas → folder Drive.
-const FOLDER = {
-  bukti: process.env.DRIVE_FOLDER_BUKTI_PEMBAYARAN_SEWA,
-  aduan: process.env.DRIVE_FOLDER_PENGADUAN,
-  penghuni: process.env.DRIVE_DOKUMEN_PENGHUNI,
-  DP: process.env.DRIVE_FOLDER_BUKTI_PEMBAYARAN_DP,
+// Jenis berkas → folder Drive dan jenis R2 (daftar jenis sama dengan aplikasi operasional).
+const TUJUAN = {
+  bukti: { folder: process.env.DRIVE_FOLDER_BUKTI_PEMBAYARAN_SEWA, r2: "pembayaran-sewa" },
+  aduan: { folder: process.env.DRIVE_FOLDER_PENGADUAN, r2: "pengaduan" },
+  penghuni: { folder: process.env.DRIVE_DOKUMEN_PENGHUNI, r2: "penghuni" },
+  DP: { folder: process.env.DRIVE_FOLDER_BUKTI_PEMBAYARAN_DP, r2: "pembayaran-dp" },
 } as const;
 
-export type JenisBerkas = keyof typeof FOLDER;
+export type JenisBerkas = keyof typeof TUJUAN;
 
 /**
- * Unggah gambar ke Google Drive lewat service account, kembalikan referensi
- * `/api/berkas/<fileId>`. Berkas TIDAK dibuat publik: penghuni membukanya lewat
- * route terproteksi yang men-stream ulang setelah cek kepemilikan.
+ * Simpan berkas ke R2 (Drive selama env R2 kosong), kembalikan referensi
+ * `/api/berkas/<ID>`. Berkas TIDAK publik: penghuni membukanya lewat route
+ * terproteksi yang men-stream ulang setelah cek kepemilikan.
  */
 export async function simpanGambar(file: File, jenis: JenisBerkas): Promise<string> {
+  if (r2Siap()) {
+    const id = await simpanR2(TUJUAN[jenis].r2, new Uint8Array(await file.arrayBuffer()), file.type);
+    return `/api/berkas/${id}`;
+  }
   if (!driveSiap()) throw new Error("Google Drive belum dikonfigurasi (OAuth)");
-  const folderId = FOLDER[jenis];
+  const folderId = TUJUAN[jenis].folder;
   if (!folderId) throw new Error(`Folder Drive untuk '${jenis}' belum diset di env`);
 
   const ext = file.type.split("/")[1].replace("jpeg", "jpg");
@@ -95,8 +100,11 @@ export async function simpanGambar(file: File, jenis: JenisBerkas): Promise<stri
   });
 }
 
-/** Ambil isi berkas dari Drive sebagai buffer + mime. Dipakai route penyaji. */
+/** Ambil isi berkas sebagai buffer + mime: ID `r2_` dari R2, selain itu dari Drive. */
 export async function ambilGambar(fileId: string): Promise<{ buffer: Buffer; mime: string }> {
+  const jenisR2 = jenisDariId(fileId);
+  if (jenisR2) return ambilR2(jenisR2, fileId);
+
   const id = encodeURIComponent(fileId);
   return withRetry(async () => {
     const token = await getAccessToken();

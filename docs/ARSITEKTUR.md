@@ -10,7 +10,8 @@ Dokumen ini menggantikan `LAPORAN-PENGERJAAN.md` (arsip per 23 Jul 2026, sebagia
 | Cron | `cron-worker/` (Worker terpisah), tiap 15 menit | Memanggil `GET /api/cron/harian` dengan `CRON_SECRET`. Semua job harus idempoten |
 | Auth | Clerk (penghuni) | Pengelola bekerja di Ops (instance Clerk berbeda) |
 | Database | Turso (libSQL), **dibagi dengan aplikasi Ops** | Skema Ops dikelola di repo `kost-tiga-dara` |
-| Berkas | Google Drive (OAuth refresh token), disajikan lewat `/api/berkas/[id]` | Tidak publik; cek kepemilikan sebelum stream |
+| Berkas unggahan | Cloudflare R2 (`R2_*`), disajikan lewat `/api/berkas/[id]`; selama `R2_*` kosong ke Google Drive | Tidak publik; cek kepemilikan sebelum stream. ID `r2_<jenis>_<32 hex>`, bucket sama dengan Ops |
+| Dokumen | Google Drive (OAuth refresh token) | Peraturan, panduan, kontrak |
 | Push | Web Push (VAPID) | Hanya push yang aktif; email dan in-app belum ada |
 | Notifikasi pengelola | Telegram Bot (`lib/telegram.ts`) | Pendaftaran, bukti bayar, pengaduan, saran/kritik, pengajuan, dan cron gagal. Secret `TELEGRAM_BOT_TOKEN` dan `TELEGRAM_CHAT_ID` (di worker utama dan cron-worker). Perintah `wrangler` untuk cron-worker harus memakai `--name teman-rara-cron` atau `--config cron-worker/wrangler.toml` |
 

@@ -48,7 +48,8 @@ export async function unggahBukti(_prev: UploadState, formData: FormData): Promi
       file_type: file.type,
       file_size: file.size,
     });
-  } catch {
+  } catch (e) {
+    console.error("[bukti] gagal:", e instanceof Error ? e.message : e);
     return { error: "Gagal menyimpan bukti. Coba lagi sebentar." };
   }
 

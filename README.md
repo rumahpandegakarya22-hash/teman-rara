@@ -124,9 +124,10 @@ Status pengaduan diubah lewat dashboard existing, bukan dari sini.
 - **Masukan anonim**: isi `ANONIM_SECRET` (acak, minimal 32 karakter) di env/secret
   server, jangan di-commit. Dipakai membuat kode samaran pengirim; kalau diganti,
   masukan anonim lama tidak lagi dikenali sebagai milik pengirimnya.
-- **Unggah berkas**: `src/lib/storage.ts` sudah upload ke Google Drive (service
-  account, folder di-set lewat env `DRIVE_FOLDER_*`), bukan filesystem lokal —
-  aman untuk platform serverless/edge apa pun.
+- **Unggah berkas**: ke Cloudflare R2 bila `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`,
+  `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` terisi (`wrangler secret put <nama>`);
+  selain itu ke Google Drive (`DRIVE_FOLDER_*`). Aplikasi operasional harus bisa
+  membaca R2 lebih dulu. Dokumen peraturan dan kontrak tetap dari Drive.
 - **Cron (`/api/cron/harian`)**: platform deploy tidak lagi otomatis
   menjadwalkan endpoint ini (Vercel `crons` di `vercel.json` sudah tidak
   dipakai). Kalau deploy ke Cloudflare Pages, jalankan Worker terpisah di
