@@ -1,9 +1,9 @@
 /**
  * Daftar dokumen PDF yang tampil di beranda.
  *
- * Versi internal disimpan di `private/peraturan/` (di luar public/) supaya tidak
- * bisa diambil lewat URL langsung; disajikan route /api/dokumen/<nama> yang
- * mengecek sesi. Versi umum boleh statis di `public/peraturan/`.
+ * Versi internal diambil dari folder Drive (DRIVE_FOLDER_DOKUMEN_INTERNAL, tidak
+ * ikut repo) dan disajikan route /api/dokumen/<nama> yang mengecek sesi. Versi
+ * umum boleh statis di `public/peraturan/`.
  */
 export const DOKUMEN_INTERNAL = [
   { nama: "peraturan-penghuni", judul: "Peraturan Penghuni" },
