@@ -30,7 +30,7 @@ describe("jalankanPengingatJatuhTempo", () => {
 
   it("dua eksekusi paralel mengirim tepat satu notifikasi (guard idempoten)", async () => {
     vi.setSystemTime(new Date("2026-11-04T05:00:00Z"));
-    await tagihan("A", "2026-11-07"); // H-3
+    await tagihan("A", "2026-11-07", "2026-10-08"); // sewa lunas berakhir H-3
     await Promise.all([jobs.jalankanPengingatJatuhTempo(), jobs.jalankanPengingatJatuhTempo()]);
     expect(kirim).toHaveBeenCalledTimes(1);
   });
@@ -42,13 +42,13 @@ describe("jalankanPengingatJatuhTempo", () => {
 
   it("memakai hari WIB: pukul 01:00 WIB (18:00 UTC) tanggal 5, jatuh tempo tanggal 8 = H-3", async () => {
     vi.setSystemTime(new Date("2026-11-04T18:00:00Z"));
-    await tagihan("B", "2026-11-08");
+    await tagihan("B", "2026-11-08", "2026-10-09");
     await jobs.jalankanPengingatJatuhTempo();
     expect(kirim).toHaveBeenCalledTimes(1);
   });
 
-  it("tagihan yang sudah dibayar tidak diingatkan", async () => {
-    await tagihan("C", "2026-11-08", "2026-11-01");
+  it("tagihan yang belum dibayar bukan jatuh tempo, jadi tidak diingatkan", async () => {
+    await tagihan("C", "2026-11-08");
     await jobs.jalankanPengingatJatuhTempo();
     expect(kirim).not.toHaveBeenCalled();
   });

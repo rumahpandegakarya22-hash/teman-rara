@@ -1,8 +1,8 @@
 import "server-only";
-import { and, eq, gte, isNull, lte, ne, or } from "drizzle-orm";
+import { and, eq, gte, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { invoiceSewa, tenantComplain, trComplainSync, trInvoiceReminderSync } from "@/db/schema";
-import { formatRupiah, formatTanggal } from "@/lib/format";
+import { formatTanggal } from "@/lib/format";
 import { normalisasiStatus } from "@/lib/kategori";
 import { kirimKePenghuni } from "@/lib/push";
 import { hariIniWIB, selisihHari, tambahHari } from "@/lib/waktu";
@@ -15,9 +15,10 @@ import { bersihkanRateLimit } from "@/lib/rate-limit";
 const OFFSET_PENGINGAT = [7, 3, 1, 0, -3, -7] as const;
 
 /**
- * Pengingat tagihan jatuh tempo di titik H-7/H-3/H-1/H/H+3/H+7.
- * Jatuh tempo memakai `invoice_sewa.periode_akhir`; belum bayar ditandai
- * `tanggal_pembayaran` yang masih NULL, mengikuti konvensi sistem existing.
+ * Pengingat berakhirnya sewa di titik H-7/H-3/H-1/H/H+3/H+7.
+ * Tanggalnya adalah `periode_akhir` invoice LUNAS yang paling akhir per penghuni
+ * (lunas = `tanggal_pembayaran` terisi; buku baru ikut mengisinya saat tagihan lunas).
+ * Tagihan berikutnya yang belum dibayar bukan jatuh tempo, jadi tidak dipakai.
  */
 export async function jalankanPengingatJatuhTempo() {
   const hariIni = hariIniWIB();
@@ -28,24 +29,29 @@ export async function jalankanPengingatJatuhTempo() {
     .select({
       id: invoiceSewa.id,
       id_penghuni: invoiceSewa.id_penghuni,
-      no_inv: invoiceSewa.no_inv,
-      grand_total: invoiceSewa.grand_total,
       periode_akhir: invoiceSewa.periode_akhir,
     })
     .from(invoiceSewa)
     .where(
       and(
         isNull(invoiceSewa.void_pada),
-        isNull(invoiceSewa.tanggal_pembayaran),
+        isNotNull(invoiceSewa.tanggal_pembayaran),
         gte(invoiceSewa.periode_akhir, batasAwal),
         lte(invoiceSewa.periode_akhir, batasAkhir),
+        sql`${invoiceSewa.periode_akhir} = (SELECT MAX(t.periode_akhir) FROM invoice_sewa t
+          WHERE t.id_penghuni = ${invoiceSewa.id_penghuni} AND t.void_pada IS NULL AND t.tanggal_pembayaran IS NOT NULL)`,
       ),
-    );
+    )
+    .orderBy(invoiceSewa.id);
+
+  // Dua invoice lunas bisa berakhir di tanggal yang sama; satu penghuni cukup satu pengingat.
+  const perPenghuni = new Map<string, (typeof kandidat)[number]>();
+  for (const k of kandidat) if (k.id_penghuni) perPenghuni.set(k.id_penghuni, k);
 
   let terkirim = 0;
   let dicek = 0;
 
-  for (const t of kandidat) {
+  for (const t of perPenghuni.values()) {
     if (!t.id_penghuni || !t.periode_akhir) continue;
 
     const offset = selisihHari(hariIni, t.periode_akhir);
@@ -65,7 +71,7 @@ export async function jalankanPengingatJatuhTempo() {
     const label = offset > 0 ? `H-${offset}` : offset === 0 ? "hari ini" : `telat ${-offset} hari`;
     const hasil = await kirimKePenghuni(t.id_penghuni, {
       title: "Pengingat pembayaran sewa",
-      body: `${t.no_inv} sebesar ${formatRupiah(t.grand_total ?? 0)} jatuh tempo ${formatTanggal(t.periode_akhir)} (${label}).`,
+      body: `Masa sewa kamu berakhir ${formatTanggal(t.periode_akhir)} (${label}). Hubungi pengelola untuk perpanjangan.`,
       url: "/kamar",
     });
     terkirim += hasil.terkirim;

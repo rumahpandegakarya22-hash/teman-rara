@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, real, sqliteTable, sqliteView, text } from "drizzle-orm/sqlite-core";
 
 const now = sql`(CURRENT_TIMESTAMP)`;
 
@@ -90,6 +90,23 @@ export const invoiceSewa = sqliteTable("invoice_sewa", {
   void_pada: text("void_pada"),
   void_alasan: text("void_alasan"),
 });
+
+/**
+ * Milik Ops (buku baru, migrasi 004): total, dibayar, dan sisa per tagihan. Hanya dibaca.
+ * Baru ada setelah migrasi 004 dijalankan, jadi jangan dibaca sebelum BUKU_BARU aktif.
+ */
+export const aktTagihanSaldo = sqliteView("akt_tagihan_saldo", {
+  tagihan_id: integer("tagihan_id"),
+  nomor: text("nomor"),
+  id_penghuni: text("id_penghuni"),
+  jenis: text("jenis"),
+  invoice_sewa_id: integer("invoice_sewa_id"),
+  periode_akhir: text("periode_akhir"),
+  void_pada: text("void_pada"),
+  total: integer("total"),
+  dibayar: integer("dibayar"),
+  sisa: integer("sisa"),
+}).existing();
 
 export const invoiceDp = sqliteTable("invoice_dp", {
   id: integer("id").primaryKey({ autoIncrement: true }),
