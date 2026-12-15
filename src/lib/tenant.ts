@@ -13,6 +13,7 @@ import {
   trPaymentProof,
 } from "@/db/schema";
 import { hariIniWIB } from "@/lib/waktu";
+import { bukuBaru } from "@/lib/buku-baru";
 
 type Tenant = typeof activeTenant.$inferSelect;
 type Kamar = typeof kamar.$inferSelect;
@@ -115,6 +116,19 @@ export async function getPenghuniAktif() {
 const dibayarSql = sql<number>`COALESCE((SELECT SUM(${payment.amount}) FROM ${payment}
   WHERE ${payment.invoice_sewa_id} = ${invoiceSewa.id} AND ${payment.status} = 'Paid'), 0)`;
 
+// Buku baru (BUKU_BARU): total dan dibayar dari view akt_tagihan_saldo. NULL bila invoice belum
+// tersalin ke buku baru atau modenya mati; pemanggil lalu memakai aturan lama.
+const dariView = (kolom: "total" | "dibayar") =>
+  bukuBaru()
+    ? sql<number | null>`(SELECT v.${sql.raw(kolom)} FROM akt_tagihan_saldo v
+        WHERE v.invoice_sewa_id = ${invoiceSewa.id} AND v.void_pada IS NULL LIMIT 1)`
+    : sql<number | null>`NULL`;
+
+const voidDiBuku = () =>
+  bukuBaru()
+    ? sql`NOT EXISTS (SELECT 1 FROM akt_tagihan_saldo v WHERE v.invoice_sewa_id = ${invoiceSewa.id} AND v.void_pada IS NOT NULL)`
+    : undefined;
+
 /**
  * Tagihan sewa terbaru. Jatuh tempo memakai `periode_akhir` sesuai keputusan
  * Owner. Status dihitung, bukan disimpan: sistem existing menandai lunas lewat
@@ -138,19 +152,24 @@ export async function getTagihanTerbaru(idPenghuni: string) {
       grand_total: invoiceSewa.grand_total,
       tanggal_pembayaran: invoiceSewa.tanggal_pembayaran,
       dibayar: dibayarSql,
+      total_buku: dariView("total"),
+      dibayar_buku: dariView("dibayar"),
     })
     .from(invoiceSewa)
-    .where(and(eq(invoiceSewa.id_penghuni, idPenghuni), isNull(invoiceSewa.void_pada)))
+    .where(and(eq(invoiceSewa.id_penghuni, idPenghuni), isNull(invoiceSewa.void_pada), voidDiBuku()))
     .orderBy(desc(invoiceSewa.periode_akhir))
     .limit(1);
 
   if (!inv) return null;
 
-  const total = inv.grand_total ?? 0;
-  const dibayar = Math.round(inv.dibayar);
+  const { total_buku, dibayar_buku, ...tagihan } = inv;
+  const dibukukan = total_buku != null && dibayar_buku != null;
+  const total = dibukukan ? total_buku : (inv.grand_total ?? 0);
+  const dibayar = Math.round(dibukukan ? dibayar_buku : inv.dibayar);
   const hariIni = hariIniWIB();
 
-  const status: "lunas" | "sebagian" | "nunggak" | "belum" = inv.tanggal_pembayaran
+  const lunas = dibukukan ? dibayar >= total : !!inv.tanggal_pembayaran;
+  const status: "lunas" | "sebagian" | "nunggak" | "belum" = lunas
     ? "lunas"
     : dibayar > 0 && dibayar < total
       ? "sebagian"
@@ -158,7 +177,7 @@ export async function getTagihanTerbaru(idPenghuni: string) {
         ? "nunggak"
         : "belum";
 
-  return { ...inv, dibayar, sisa: Math.max(total - dibayar, 0), status };
+  return { ...tagihan, dibayar, sisa: Math.max(total - dibayar, 0), status };
 }
 
 /**
@@ -174,12 +193,15 @@ export async function getTunggakanLama(idPenghuni: string) {
       periode_akhir: invoiceSewa.periode_akhir,
       grand_total: invoiceSewa.grand_total,
       dibayar: dibayarSql,
+      total_buku: dariView("total"),
+      dibayar_buku: dariView("dibayar"),
     })
     .from(invoiceSewa)
     .where(
       and(
         eq(invoiceSewa.id_penghuni, idPenghuni),
         isNull(invoiceSewa.void_pada),
+        voidDiBuku(),
         isNull(invoiceSewa.tanggal_pembayaran),
         lt(invoiceSewa.periode_akhir, hariIniWIB()),
         sql`${invoiceSewa.id} <> (SELECT t.id FROM invoice_sewa t WHERE t.id_penghuni = ${idPenghuni}
@@ -193,7 +215,10 @@ export async function getTunggakanLama(idPenghuni: string) {
       id: r.id,
       no_inv: r.no_inv,
       periode_akhir: r.periode_akhir as string,
-      sisa: Math.max((r.grand_total ?? 0) - Math.round(r.dibayar), 0),
+      sisa:
+        r.total_buku != null && r.dibayar_buku != null
+          ? Math.max(r.total_buku - r.dibayar_buku, 0)
+          : Math.max((r.grand_total ?? 0) - Math.round(r.dibayar), 0),
     }))
     .filter((r) => r.sisa > 0);
 }
