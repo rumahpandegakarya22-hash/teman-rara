@@ -106,6 +106,20 @@ export const aktTagihanSaldo = sqliteView("akt_tagihan_saldo", {
   total: integer("total"),
   dibayar: integer("dibayar"),
   sisa: integer("sisa"),
+  jatuh_tempo_cicilan: text("jatuh_tempo_cicilan"),
+  /** Jatah cicilan berikutnya menurut jadwal; NULL bila tagihannya tidak berjadwal. */
+  nominal_cicilan: integer("nominal_cicilan"),
+}).existing();
+
+/** Pembayaran per tagihan yang masih berlaku (view Ops, migrasi 005). Hanya dibaca saat BUKU_BARU aktif. */
+export const aktCicilan = sqliteView("akt_cicilan", {
+  id: integer("id"),
+  tagihan_id: integer("tagihan_id"),
+  id_penghuni: text("id_penghuni"),
+  invoice_sewa_id: integer("invoice_sewa_id"),
+  jenis: text("jenis"),
+  tanggal: text("tanggal"),
+  nominal: integer("nominal"),
 }).existing();
 
 export const invoiceDp = sqliteTable("invoice_dp", {
@@ -422,6 +436,18 @@ export const trInvoiceReminderSync = sqliteTable(
     sentAt: text("sent_at").notNull().default(now),
   },
   (t) => [primaryKey({ columns: [t.invoiceSewaId, t.offsetHari] })],
+);
+
+/** Sama seperti di atas, untuk jatuh tempo cicilan. Lihat db/migrations/014. */
+export const trCicilanReminderSync = sqliteTable(
+  "tr_cicilan_reminder_sync",
+  {
+    tagihanId: integer("tagihan_id").notNull(),
+    jatuhTempo: text("jatuh_tempo").notNull(),
+    offsetHari: integer("offset_hari").notNull(),
+    sentAt: text("sent_at").notNull().default(now),
+  },
+  (t) => [primaryKey({ columns: [t.tagihanId, t.jatuhTempo, t.offsetHari] })],
 );
 
 export type KategoriComplain = (typeof KATEGORI_COMPLAIN)[number];

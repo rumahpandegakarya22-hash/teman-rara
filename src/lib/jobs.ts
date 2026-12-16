@@ -1,7 +1,8 @@
 import "server-only";
-import { and, eq, gte, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { and, eq, gt, gte, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { invoiceSewa, tenantComplain, trComplainSync, trInvoiceReminderSync } from "@/db/schema";
+import { aktTagihanSaldo, invoiceSewa, tenantComplain, trCicilanReminderSync, trComplainSync, trInvoiceReminderSync } from "@/db/schema";
+import { bukuBaru } from "@/lib/buku-baru";
 import { formatTanggal } from "@/lib/format";
 import { normalisasiStatus } from "@/lib/kategori";
 import { kirimKePenghuni } from "@/lib/push";
@@ -14,11 +15,24 @@ import { bersihkanRateLimit } from "@/lib/rate-limit";
 // dobel di hari yang sama.
 const OFFSET_PENGINGAT = [7, 3, 1, 0, -3, -7] as const;
 
+const labelJarak = (offset: number) => (offset > 0 ? `H-${offset}` : offset === 0 ? "hari ini" : `telat ${-offset} hari`);
+const adaTitik = (offset: number) => OFFSET_PENGINGAT.includes(offset as (typeof OFFSET_PENGINGAT)[number]);
+
+/** Tagihan yang dicicil (sewa maupun lainnya) punya jatuh temponya sendiri; hanya ada di buku baru. */
+function cicilanBerjalan() {
+  if (!bukuBaru()) return Promise.resolve([]);
+  return db
+    .select()
+    .from(aktTagihanSaldo)
+    .where(and(isNull(aktTagihanSaldo.void_pada), gt(aktTagihanSaldo.sisa, 0), isNotNull(aktTagihanSaldo.jatuh_tempo_cicilan)));
+}
+
 /**
  * Pengingat berakhirnya sewa di titik H-7/H-3/H-1/H/H+3/H+7.
  * Tanggalnya adalah `periode_akhir` invoice LUNAS yang paling akhir per penghuni
  * (lunas = `tanggal_pembayaran` terisi; buku baru ikut mengisinya saat tagihan lunas).
  * Tagihan berikutnya yang belum dibayar bukan jatuh tempo, jadi tidak dipakai.
+ * Cicilan diingatkan di titik yang sama terhadap jatuh tempo cicilannya.
  */
 export async function jalankanPengingatJatuhTempo() {
   const hariIni = hariIniWIB();
@@ -50,12 +64,16 @@ export async function jalankanPengingatJatuhTempo() {
 
   let terkirim = 0;
   let dicek = 0;
+  const cicilan = await cicilanBerjalan();
 
   for (const t of perPenghuni.values()) {
     if (!t.id_penghuni || !t.periode_akhir) continue;
 
+    // Periode berikutnya sedang dicicil: diingatkan lewat jadwal cicilannya, bukan sebagai sewa yang habis.
+    if (cicilan.some((c) => c.jenis === "sewa" && c.id_penghuni === t.id_penghuni && c.periode_akhir! > t.periode_akhir!)) continue;
+
     const offset = selisihHari(hariIni, t.periode_akhir);
-    if (!OFFSET_PENGINGAT.includes(offset as (typeof OFFSET_PENGINGAT)[number])) continue;
+    if (!adaTitik(offset)) continue;
     dicek++;
 
     // Insert cuma sukses kalau (invoice, offset) ini belum pernah dicatat —
@@ -68,10 +86,31 @@ export async function jalankanPengingatJatuhTempo() {
 
     if (berhasilDicatat.length === 0) continue;
 
-    const label = offset > 0 ? `H-${offset}` : offset === 0 ? "hari ini" : `telat ${-offset} hari`;
+    const label = labelJarak(offset);
     const hasil = await kirimKePenghuni(t.id_penghuni, {
       title: "Pengingat pembayaran sewa",
       body: `Masa sewa kamu berakhir ${formatTanggal(t.periode_akhir)} (${label}). Hubungi pengelola untuk perpanjangan.`,
+      url: "/kamar",
+    });
+    terkirim += hasil.terkirim;
+  }
+
+  for (const c of cicilan) {
+    if (!c.tagihan_id || !c.id_penghuni || !c.jatuh_tempo_cicilan) continue;
+    const offset = selisihHari(hariIni, c.jatuh_tempo_cicilan);
+    if (!adaTitik(offset)) continue;
+    dicek++;
+
+    const baru = await db
+      .insert(trCicilanReminderSync)
+      .values({ tagihanId: c.tagihan_id, jatuhTempo: c.jatuh_tempo_cicilan, offsetHari: offset })
+      .onConflictDoNothing()
+      .returning({ id: trCicilanReminderSync.tagihanId });
+    if (baru.length === 0) continue;
+
+    const hasil = await kirimKePenghuni(c.id_penghuni, {
+      title: "Pengingat cicilan",
+      body: `Cicilan ${c.jenis === "sewa" ? "sewa" : "tagihan"} kamu jatuh tempo ${formatTanggal(c.jatuh_tempo_cicilan)} (${labelJarak(offset)}). Buka aplikasi untuk melihat sisanya.`,
       url: "/kamar",
     });
     terkirim += hasil.terkirim;

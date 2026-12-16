@@ -1,7 +1,7 @@
 import "server-only";
 import { auth } from "@clerk/nextjs/server";
 import { cache } from "react";
-import { and, desc, eq, isNull, lt, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNotNull, isNull, lt, lte, sql, type SQL, or } from "drizzle-orm";
 import { db } from "@/db";
 import {
   activeTenant,
@@ -11,8 +11,10 @@ import {
   trAccount,
   trKamarWifi,
   trPaymentProof,
+  aktCicilan,
+  aktTagihanSaldo,
 } from "@/db/schema";
-import { hariIniWIB } from "@/lib/waktu";
+import { hariIniWIB, tambahHari } from "@/lib/waktu";
 import { bukuBaru } from "@/lib/buku-baru";
 
 type Tenant = typeof activeTenant.$inferSelect;
@@ -124,6 +126,18 @@ const dariView = (kolom: "total" | "dibayar") =>
         WHERE v.invoice_sewa_id = ${invoiceSewa.id} AND v.void_pada IS NULL LIMIT 1)`
     : sql<number | null>`NULL`;
 
+const jatuhTempoCicilan = () =>
+  bukuBaru()
+    ? sql<string | null>`(SELECT v.jatuh_tempo_cicilan FROM akt_tagihan_saldo v
+        WHERE v.invoice_sewa_id = ${invoiceSewa.id} AND v.void_pada IS NULL AND v.sisa > 0 LIMIT 1)`
+    : sql<string | null>`NULL`;
+
+const nominalCicilan = () =>
+  bukuBaru()
+    ? sql<number | null>`(SELECT v.nominal_cicilan FROM akt_tagihan_saldo v
+        WHERE v.invoice_sewa_id = ${invoiceSewa.id} AND v.void_pada IS NULL LIMIT 1)`
+    : sql<number | null>`NULL`;
+
 const voidDiBuku = () =>
   bukuBaru()
     ? sql`NOT EXISTS (SELECT 1 FROM akt_tagihan_saldo v WHERE v.invoice_sewa_id = ${invoiceSewa.id} AND v.void_pada IS NOT NULL)`
@@ -154,6 +168,8 @@ export async function getTagihanTerbaru(idPenghuni: string) {
       dibayar: dibayarSql,
       total_buku: dariView("total"),
       dibayar_buku: dariView("dibayar"),
+      jatuh_tempo_cicilan: jatuhTempoCicilan(),
+      nominal_cicilan: nominalCicilan(),
     })
     .from(invoiceSewa)
     .where(and(eq(invoiceSewa.id_penghuni, idPenghuni), isNull(invoiceSewa.void_pada), voidDiBuku()))
@@ -177,7 +193,41 @@ export async function getTagihanTerbaru(idPenghuni: string) {
         ? "nunggak"
         : "belum";
 
-  return { ...tagihan, dibayar, sisa: Math.max(total - dibayar, 0), status };
+  // Jadwal cicilan hanya berarti selama tagihan sedang dicicil.
+  const jatuh_tempo_cicilan = status === "sebagian" ? tagihan.jatuh_tempo_cicilan : null;
+
+  // Tiap pembayaran yang sudah masuk adalah satu cicilan yang lunas.
+  const cicilan =
+    status === "sebagian" && bukuBaru()
+      ? await db
+          .select({ jenis: aktCicilan.jenis, tanggal: aktCicilan.tanggal, nominal: aktCicilan.nominal })
+          .from(aktCicilan)
+          .where(eq(aktCicilan.invoice_sewa_id, inv.id))
+          .orderBy(asc(aktCicilan.id))
+      : [];
+
+  const nominal_cicilan = jatuh_tempo_cicilan ? tagihan.nominal_cicilan : null;
+
+  return { ...tagihan, jatuh_tempo_cicilan, nominal_cicilan, cicilan, dibayar, sisa: Math.max(total - dibayar, 0), status };
+}
+
+/** Cicilan di luar sewa (listrik, selisih kamar, dll.) yang jatuh temponya tinggal <= `hari` atau sudah lewat. */
+export async function getCicilanLain(idPenghuni: string, hari = 7) {
+  if (!bukuBaru()) return [];
+  return db
+    .select({ nomor: aktTagihanSaldo.nomor, jatuh_tempo: aktTagihanSaldo.jatuh_tempo_cicilan, sisa: aktTagihanSaldo.sisa, dibayar: aktTagihanSaldo.dibayar, nominal: aktTagihanSaldo.nominal_cicilan })
+    .from(aktTagihanSaldo)
+    .where(
+      and(
+        eq(aktTagihanSaldo.id_penghuni, idPenghuni),
+        isNull(aktTagihanSaldo.invoice_sewa_id),
+        isNull(aktTagihanSaldo.void_pada),
+        gt(aktTagihanSaldo.sisa, 0),
+        isNotNull(aktTagihanSaldo.jatuh_tempo_cicilan),
+        lte(aktTagihanSaldo.jatuh_tempo_cicilan, tambahHari(hariIniWIB(), hari)),
+      ),
+    )
+    .orderBy(asc(aktTagihanSaldo.jatuh_tempo_cicilan));
 }
 
 /**
@@ -195,6 +245,7 @@ export async function getTunggakanLama(idPenghuni: string) {
       dibayar: dibayarSql,
       total_buku: dariView("total"),
       dibayar_buku: dariView("dibayar"),
+      jatuh_tempo_cicilan: jatuhTempoCicilan(),
     })
     .from(invoiceSewa)
     .where(
@@ -203,7 +254,9 @@ export async function getTunggakanLama(idPenghuni: string) {
         isNull(invoiceSewa.void_pada),
         voidDiBuku(),
         isNull(invoiceSewa.tanggal_pembayaran),
-        lt(invoiceSewa.periode_akhir, hariIniWIB()),
+        bukuBaru()
+          ? or(lt(invoiceSewa.periode_akhir, hariIniWIB()), sql`${jatuhTempoCicilan()} <= ${hariIniWIB()}`)
+          : lt(invoiceSewa.periode_akhir, hariIniWIB()),
         sql`${invoiceSewa.id} <> (SELECT t.id FROM invoice_sewa t WHERE t.id_penghuni = ${idPenghuni}
           AND t.void_pada IS NULL ORDER BY t.periode_akhir DESC LIMIT 1)`,
       ),
@@ -214,7 +267,8 @@ export async function getTunggakanLama(idPenghuni: string) {
     .map((r) => ({
       id: r.id,
       no_inv: r.no_inv,
-      periode_akhir: r.periode_akhir as string,
+      // Untuk invoice yang dicicil, yang jatuh tempo adalah cicilannya.
+      periode_akhir: (r.jatuh_tempo_cicilan ?? r.periode_akhir) as string,
       sisa:
         r.total_buku != null && r.dibayar_buku != null
           ? Math.max(r.total_buku - r.dibayar_buku, 0)

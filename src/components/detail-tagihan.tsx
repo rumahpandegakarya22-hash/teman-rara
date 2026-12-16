@@ -20,6 +20,9 @@ type Tagihan = {
   tambahan_listrik: number | null;
   total_sewa: number | null;
   total_listrik: number | null;
+  jatuh_tempo_cicilan?: string | null;
+  nominal_cicilan?: number | null;
+  cicilan?: { jenis: string | null; tanggal: string | null; nominal: number | null }[];
   subtotal: number | null;
   diskon: number | null;
   pajak: number | null;
@@ -40,6 +43,11 @@ function Baris({ label, nilai, tebal }: { label: string; nilai: string; tebal?: 
 export default function DetailTagihan({ tagihan }: { tagihan: Tagihan }) {
   const { label, icon: Icon, kelas } = TAMPILAN[tagihan.status];
   const bulan = tagihan.jumlah_bulan ?? 1;
+  let ke = 0;
+  const riwayat = (tagihan.cicilan ?? []).map((c) => ({
+    ...c,
+    label: c.jenis === "potong_dp" ? "Potong DP" : c.jenis === "deposit_potong" ? "Potong deposit" : `Cicilan ${++ke}`,
+  }));
 
   return (
     <section className="rounded-lg border border-line bg-raised p-5 elev-1">
@@ -84,11 +92,32 @@ export default function DetailTagihan({ tagihan }: { tagihan: Tagihan }) {
         )}
       </div>
 
+      {riwayat.length > 0 && (
+        <ul aria-label="Cicilan yang sudah dibayar" className="mt-4 flex flex-col gap-2 border-t border-line pt-4">
+          {riwayat.map((c, i) => (
+            <li key={i} className="t-body-sm flex items-center justify-between gap-3">
+              <span className="flex items-center gap-2">
+                <CheckCircle2 size={16} className="shrink-0 text-success" aria-hidden />
+                {c.label} · {formatTanggal(c.tanggal ?? "")} · <span className="font-semibold text-success">Lunas</span>
+              </span>
+              <span className="tabular-nums">{formatRupiah(c.nominal ?? 0)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
       <div className="mt-4 flex flex-col gap-2 border-t border-line pt-4">
+        {tagihan.jatuh_tempo_cicilan && (
+          <p className="t-body-sm flex items-center gap-2 font-semibold text-warning">
+            <CalendarClock size={16} aria-hidden />
+            Jatuh tempo cicilan {formatTanggal(tagihan.jatuh_tempo_cicilan)}
+            {tagihan.nominal_cicilan ? ` · ${formatRupiah(tagihan.nominal_cicilan)}` : ""}
+          </p>
+        )}
         {tagihan.periode_akhir && (
           <p className="t-body-sm flex items-center gap-2 text-fg-secondary">
             <CalendarClock size={16} aria-hidden />
-            Jatuh tempo {formatTanggal(tagihan.periode_akhir)}
+            {tagihan.jatuh_tempo_cicilan ? "Masa sewa berakhir" : "Jatuh tempo"} {formatTanggal(tagihan.periode_akhir)}
           </p>
         )}
         {tagihan.tanggal_pembayaran && (

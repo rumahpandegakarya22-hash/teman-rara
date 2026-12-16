@@ -12,7 +12,7 @@ import WifiCard from "@/components/wifi-card";
 import { sudahIsiFeedbackBulanIni } from "@/lib/feedback-rutin";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import { wajibMasuk } from "@/lib/guard";
-import { getRiwayatBukti, getSesiPenghuni, getTagihanTerbaru, getTunggakanLama } from "@/lib/tenant";
+import { getCicilanLain, getRiwayatBukti, getSesiPenghuni, getTagihanTerbaru, getTunggakanLama } from "@/lib/tenant";
 import { hariIniWIB, selisihHari } from "@/lib/waktu";
 
 export const dynamic = "force-dynamic";
@@ -25,19 +25,23 @@ export default async function KamarPage() {
   if (sesi.status !== "aktif") return <SewaBerakhir />;
   const { penghuni } = sesi;
 
-  const [tagihan, tunggakanLama, riwayat, sudahFeedback] = await Promise.all([
+  const [tagihan, tunggakanLama, riwayat, sudahFeedback, cicilanLain] = await Promise.all([
     getTagihanTerbaru(penghuni.id_penghuni),
     getTunggakanLama(penghuni.id_penghuni),
     getRiwayatBukti(penghuni.id_penghuni),
     sudahIsiFeedbackBulanIni(penghuni.id_penghuni),
+    getCicilanLain(penghuni.id_penghuni),
   ]);
 
-  // Tagihan hanya ditampilkan kalau belum lunas DAN jatuh tempo tinggal
-  // <= 7 hari (termasuk yang sudah lewat).
+  // Tagihan belum lunas ditampilkan kalau jatuh tempo tinggal <= 7 hari (termasuk
+  // yang sudah lewat). Cicilan memakai jatuh tempo cicilannya; tanpa jadwal, selalu tampil.
   const HARI_TAMPIL = 7;
-  const sisaHari = tagihan?.periode_akhir ? selisihHari(hariIniWIB(), tagihan.periode_akhir) : null;
+  const jatuhTempo = tagihan?.jatuh_tempo_cicilan ?? tagihan?.periode_akhir;
+  const sisaHari = jatuhTempo ? selisihHari(hariIniWIB(), jatuhTempo) : null;
   const tampilkanTagihan =
-    tagihan != null && tagihan.status !== "lunas" && sisaHari != null && sisaHari <= HARI_TAMPIL;
+    tagihan != null &&
+    tagihan.status !== "lunas" &&
+    ((tagihan.status === "sebagian" && !tagihan.jatuh_tempo_cicilan) || (sisaHari != null && sisaHari <= HARI_TAMPIL));
   const fasilitas = (penghuni.fasilitas ?? "")
     .split(/[\n,]/)
     .map((f) => f.trim())
@@ -130,6 +134,28 @@ export default async function KamarPage() {
               ))}
             </ul>
             <p className="t-caption mt-2 text-fg-secondary">Hubungi pengelola untuk pelunasan.</p>
+          </section>
+        </StaggerItem>
+      )}
+
+      {cicilanLain.length > 0 && (
+        <StaggerItem>
+          <section className="rounded-lg border border-line bg-raised p-5 elev-1">
+            <h2 className="t-h3 mb-2">Cicilan lain</h2>
+            <ul className="flex flex-col gap-2">
+              {cicilanLain.map((c) => (
+                <li key={c.nomor} className="t-body-sm flex justify-between gap-3">
+                  <span>
+                    {c.nomor} · jatuh tempo {formatTanggal(c.jatuh_tempo!)}
+                    <span className="t-caption block text-fg-secondary">
+                      {formatRupiah(c.dibayar ?? 0)} sudah lunas · sisa {formatRupiah(c.sisa ?? 0)}
+                    </span>
+                  </span>
+                  <span className="tabular-nums">{formatRupiah(c.nominal ?? c.sisa ?? 0)}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="t-caption mt-2 text-fg-secondary">Bayar ke pengelola.</p>
           </section>
         </StaggerItem>
       )}

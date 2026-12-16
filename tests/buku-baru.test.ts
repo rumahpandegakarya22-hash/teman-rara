@@ -7,7 +7,10 @@ vi.mock("@/db", async () => {
   uji = await buatDbUji();
   // Pengganti view akt_tagihan_saldo milik Ops (view aslinya butuh tabel akt_* yang tidak direplika di sini).
   await uji.client.execute(`CREATE TABLE akt_tagihan_saldo (tagihan_id INTEGER PRIMARY KEY, nomor TEXT, id_penghuni TEXT,
-    jenis TEXT, invoice_sewa_id INTEGER, periode_akhir TEXT, void_pada TEXT, total INTEGER, dibayar INTEGER, sisa INTEGER)`);
+    jenis TEXT, invoice_sewa_id INTEGER, periode_akhir TEXT, void_pada TEXT, total INTEGER, dibayar INTEGER, sisa INTEGER,
+    jatuh_tempo_cicilan TEXT, nominal_cicilan INTEGER)`);
+  await uji.client.execute(`CREATE TABLE akt_cicilan (id INTEGER PRIMARY KEY AUTOINCREMENT, tagihan_id INTEGER, id_penghuni TEXT,
+    invoice_sewa_id INTEGER, jenis TEXT, tanggal TEXT, nominal INTEGER)`);
   return { db: uji.db };
 });
 const kirim = vi.fn(async (_id: string, _p: { title: string; body: string }) => ({ terkirim: 1 }));
@@ -51,6 +54,35 @@ describe("tagihan dari buku baru", () => {
     const id = await invoice("B1", { periode_akhir: "2026-11-30" });
     await saldo(id, "B1", 1_000_000, 400_000);
     expect(await tenant.getTagihanTerbaru("B1")).toMatchObject({ status: "sebagian", dibayar: 400_000, sisa: 600_000 });
+  });
+
+  it("cicilan memakai jatuh temponya sendiri, juga untuk invoice lama yang masa sewanya belum lewat", async () => {
+    vi.stubEnv("BUKU_BARU", "1");
+    await penghuni("B9");
+    const lama = await invoice("B9", { periode_akhir: "2026-11-30" });
+    await saldo(lama, "B9", 1_000_000, 400_000);
+    await uji.client.execute({ sql: "UPDATE akt_tagihan_saldo SET jatuh_tempo_cicilan = '2026-11-03', nominal_cicilan = 300000 WHERE tagihan_id = ?", args: [lama] });
+    expect(await tenant.getTagihanTerbaru("B9")).toMatchObject({ status: "sebagian", jatuh_tempo_cicilan: "2026-11-03", nominal_cicilan: 300_000 });
+    // Invoice berikutnya sudah terbit: cicilan lama yang jatuh tempo tetap terlihat.
+    await invoice("B9", { periode_akhir: "2026-12-31" });
+    expect(await tenant.getTunggakanLama("B9")).toMatchObject([{ periode_akhir: "2026-11-03", sisa: 600_000 }]);
+    // Sesudah cicilannya terbayar, tidak tampil lagi.
+    await uji.client.execute({ sql: "UPDATE akt_tagihan_saldo SET dibayar = total, sisa = 0, jatuh_tempo_cicilan = NULL WHERE tagihan_id = ?", args: [lama] });
+    expect(await tenant.getTunggakanLama("B9")).toEqual([]);
+  });
+
+  it("cicilan yang sudah dibayar dirinci satu per satu, dan cicilan non-sewa punya daftar sendiri", async () => {
+    vi.stubEnv("BUKU_BARU", "1");
+    await penghuni("B10");
+    const id = await invoice("B10", { periode_akhir: "2026-11-30" });
+    await saldo(id, "B10", 1_000_000, 400_000);
+    await uji.client.execute({ sql: "INSERT INTO akt_cicilan (tagihan_id, invoice_sewa_id, jenis, tanggal, nominal) VALUES (?, ?, 'terima_tagihan', '2026-11-02', 400000)", args: [id, id] });
+    expect((await tenant.getTagihanTerbaru("B10"))?.cicilan).toEqual([{ jenis: "terima_tagihan", tanggal: "2026-11-02", nominal: 400_000 }]);
+
+    await uji.client.execute(`INSERT INTO akt_tagihan_saldo (tagihan_id, nomor, id_penghuni, jenis, total, dibayar, sisa, jatuh_tempo_cicilan)
+      VALUES (9001, 'LSTR-1', 'B10', 'tambahan', 100000, 40000, 60000, '2026-11-09'), (9002, 'LSTR-2', 'B10', 'tambahan', 100000, 0, 100000, '2026-12-30')`);
+    expect(await tenant.getCicilanLain("B10")).toEqual([{ nomor: "LSTR-1", jatuh_tempo: "2026-11-09", sisa: 60_000, dibayar: 40_000, nominal: null }]);
+    await uji.client.execute("DELETE FROM akt_tagihan_saldo WHERE tagihan_id IN (9001, 9002)");
   });
 
   it("lunas bila sisa di view nol", async () => {
@@ -149,5 +181,39 @@ describe.each([["1"], [""]])("pengingat berakhirnya sewa (BUKU_BARU=%s)", (mode)
     await jobs.jalankanPengingatJatuhTempo();
     expect(kirim).toHaveBeenCalledTimes(1);
     expect(kirim.mock.calls[0][1].body).toContain("telat 3 hari");
+  });
+});
+
+describe("pengingat cicilan (BUKU_BARU)", () => {
+  beforeAll(async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    await import("@/db");
+    jobs = await import("@/lib/jobs");
+  });
+  afterAll(() => vi.useRealTimers());
+  afterEach(() => { vi.unstubAllEnvs(); kirim.mockClear(); });
+
+  it("diingatkan terhadap jatuh tempo cicilan, sewa maupun bukan, sekali per titik; pengingat sewanya tidak dobel", async () => {
+    vi.stubEnv("BUKU_BARU", "1");
+    vi.setSystemTime(new Date("2027-07-07T05:00:00Z"));
+    await uji.client.execute("DELETE FROM akt_tagihan_saldo");
+    await penghuni("C1");
+    // Sewa lunas berakhir 10 Jul (H-3), periode berikutnya dicicil dengan jatuh tempo 14 Jul (H-7).
+    await invoice("C1", { periode_akhir: "2027-07-10", tanggal_pembayaran: "2027-06-09" });
+    const berikut = await invoice("C1", { periode_akhir: "2027-08-10" });
+    await uji.client.execute({ sql: `INSERT INTO akt_tagihan_saldo (tagihan_id, nomor, id_penghuni, jenis, invoice_sewa_id, periode_akhir, total, dibayar, sisa, jatuh_tempo_cicilan)
+      VALUES (8001, 'INV-C', 'C1', 'sewa', ?, '2027-08-10', 1000000, 400000, 600000, '2027-07-14'), (8002, 'LSTR-C', 'C1', 'tambahan', NULL, NULL, 50000, 10000, 40000, '2027-07-07')`, args: [berikut] });
+
+    await jobs.jalankanPengingatJatuhTempo();
+    await jobs.jalankanPengingatJatuhTempo();
+    expect(kirim.mock.calls.map(([, p]) => p.body.match(/\((.+?)\)/)?.[1]).sort()).toEqual(["H-7", "hari ini"]);
+    expect(kirim.mock.calls.every(([, p]) => p.title === "Pengingat cicilan" && !/Rp|INV-|LSTR-/.test(p.body))).toBe(true);
+
+    // Jadwal baru pada tagihan yang sama diingatkan lagi.
+    kirim.mockClear();
+    await uji.client.execute("UPDATE akt_tagihan_saldo SET jatuh_tempo_cicilan = '2027-07-10' WHERE tagihan_id = 8001");
+    await jobs.jalankanPengingatJatuhTempo();
+    expect(kirim).toHaveBeenCalledTimes(1);
+    expect(kirim.mock.calls[0][1].body).toContain("H-3");
   });
 });
