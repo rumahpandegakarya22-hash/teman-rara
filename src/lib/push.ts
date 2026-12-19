@@ -1,5 +1,5 @@
 import "server-only";
-import webpush from "web-push";
+import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { escapeHtml, kirimTelegram } from "@/lib/telegram";
@@ -10,7 +10,6 @@ const privateKey = process.env.VAPID_PRIVATE_KEY;
 const subject = process.env.VAPID_SUBJECT ?? "mailto:admin@example.com";
 
 const siap = Boolean(publicKey && privateKey);
-if (siap) webpush.setVapidDetails(subject, publicKey!, privateKey!);
 
 export type IsiNotifikasi = { title: string; body: string; url?: string };
 
@@ -66,19 +65,26 @@ async function kirimKeBanyak(
   langganan: { endpoint: string; p256dh: string; auth: string }[],
   isi: IsiNotifikasi,
 ) {
-  const payload = JSON.stringify(isi);
+  const vapid = { subject, publicKey: publicKey!, privateKey: privateKey! };
   const mati: string[] = [];
 
   const hasil = await Promise.allSettled(
-    langganan.map((s) =>
-      webpush
-        .sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload)
-        .catch((e: { statusCode?: number; body?: string; name?: string; message?: string }) => {
-          if (e.statusCode === 404 || e.statusCode === 410) mati.push(s.endpoint);
-          console.error("[push] gagal", new URL(s.endpoint).host, e.statusCode, e.body, e.name, e.message);
-          throw e;
-        }),
-    ),
+    langganan.map(async (s) => {
+      try {
+        const req = await buildPushPayload(
+          { data: JSON.stringify(isi), options: { ttl: 86400 } },
+          { endpoint: s.endpoint, expirationTime: null, keys: { p256dh: s.p256dh, auth: s.auth } },
+          vapid,
+        );
+        const res = await fetch(s.endpoint, req);
+        if (res.ok) return;
+        if (res.status === 404 || res.status === 410) mati.push(s.endpoint);
+        throw new Error(`HTTP ${res.status} ${await res.text().catch(() => "")}`);
+      } catch (e) {
+        console.error("[push] gagal", new URL(s.endpoint).host, e instanceof Error ? e.message : e);
+        throw e;
+      }
+    }),
   );
 
   if (mati.length > 0) {
