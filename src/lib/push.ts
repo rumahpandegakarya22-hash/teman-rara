@@ -73,9 +73,9 @@ async function kirimKeBanyak(
     langganan.map((s) =>
       webpush
         .sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload)
-        .catch((e: { statusCode?: number; body?: string }) => {
+        .catch((e: { statusCode?: number; body?: string; name?: string; message?: string }) => {
           if (e.statusCode === 404 || e.statusCode === 410) mati.push(s.endpoint);
-          console.error("[push] gagal", new URL(s.endpoint).host, e.statusCode, e.body);
+          console.error("[push] gagal", new URL(s.endpoint).host, e.statusCode, e.body, e.name, e.message);
           throw e;
         }),
     ),
