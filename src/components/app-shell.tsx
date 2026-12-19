@@ -18,7 +18,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       {!polos && <SidebarNav />}
       <div className={polos ? "" : "lg:pl-60"}>
         <div
-          className={`mx-auto min-h-dvh w-full pb-24 lg:pb-12 ${
+          className={`safe-top mx-auto min-h-dvh w-full pb-24 lg:pb-12 ${
             lebar ? "max-w-[720px] md:max-w-[880px] lg:max-w-[1080px]" : "max-w-[720px]"
           }`}
         >

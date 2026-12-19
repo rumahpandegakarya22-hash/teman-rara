@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   title: "Teman Rara — Kost Tiga Dara",
   description: "Papan informasi, kamar, dan pengaduan penghuni Kost Tiga Dara.",
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, statusBarStyle: "default", title: "Teman Rara" },
+  appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "Teman Rara" },
 };
 
 export const viewport: Viewport = {
