@@ -10,7 +10,6 @@ export default async function AkunPage() {
 
   return (
     <main className="px-4 pt-4">
-      <div className="safe-top" />
       <Link
         href="/profil"
         className="-ml-2 inline-flex min-h-12 items-center gap-1 px-2 t-label text-fg-secondary"

@@ -30,7 +30,6 @@ export default async function PengajuanCheckoutPage({
 
   return (
     <main className="px-4 pt-4">
-      <div className="safe-top" />
       <Link
         href="/profil"
         className="btn-anim -ml-2 inline-flex min-h-12 items-center gap-1 px-2 t-label text-fg-secondary"

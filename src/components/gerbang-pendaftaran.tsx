@@ -25,7 +25,7 @@ export default function GerbangPendaftaran({ children }: { children: React.React
             role="dialog"
             aria-modal="true"
             aria-label="Selamat datang"
-            className="fixed inset-0 z-50 overflow-y-auto bg-surface"
+            className="safe-top fixed inset-0 z-50 overflow-y-auto bg-surface"
           >
             <WelcomeScreen
               imageUrl="/bg/beranda.jpg"

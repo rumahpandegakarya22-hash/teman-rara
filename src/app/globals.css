@@ -137,6 +137,23 @@ body {
 .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
 .safe-top { padding-top: env(safe-area-inset-top); }
 
+/* Layar berponi/notch: konten tembus sampai tepi atas. Status bar iOS (PWA)
+   selalu teks putih, jadi tema terang diberi gradasi gelap tipis agar jam
+   tetap terbaca. Tinggi 0 di perangkat tanpa notch. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: env(safe-area-inset-top);
+  pointer-events: none;
+  z-index: 60;
+}
+
+@media (prefers-color-scheme: light) {
+  body::before { background: linear-gradient(rgb(0 0 0 / 0.5), transparent); }
+}
+
+
 :focus-visible {
   outline: 2px solid var(--action);
   outline-offset: 2px;
