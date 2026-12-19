@@ -58,8 +58,8 @@ export default function TombolBatalPengaduan({
         <motion.div layout className="flex flex-col gap-4">
           <p className="t-body-sm text-fg-secondary">
             {anonim
-              ? "Masukan ini akan ditandai dibatalkan dan tidak lagi ditindaklanjuti pengelola. Kalau masih perlu, kamu bisa mengirim masukan baru."
-              : "Pengaduan ini akan ditandai dibatalkan dan tidak lagi ditindaklanjuti pengelola. Kalau kendalanya masih ada, kamu bisa mengajukan pengaduan baru."}
+              ? "Masukan ini akan dibatalkan dan tidak ditindaklanjuti oleh pengelola. Kalau masih perlu, kamu bisa mengirim masukan baru."
+              : "Pengaduan ini akan dibatalkan dan tidak ditindaklanjuti oleh pengelola. Kalau kendalanya masih ada, kamu bisa mengajukan pengaduan baru."}
           </p>
           <form action={action} className="flex flex-col gap-2">
             <input type="hidden" name={namaField} value={id} />
@@ -69,7 +69,7 @@ export default function TombolBatalPengaduan({
               onClick={() => setKonfirmasi(false)}
               className="btn-anim min-h-12 w-full rounded-md px-6 t-label text-fg-secondary active:bg-sunken"
             >
-              Jangan jadi
+              Tidak, Lanjutkan Pengaduan
             </button>
           </form>
         </motion.div>
