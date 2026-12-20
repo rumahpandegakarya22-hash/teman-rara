@@ -14,7 +14,12 @@ vi.mock("@/db", async () => {
   return { db: uji.db };
 });
 const kirim = vi.fn(async (_id: string, _p: { title: string; body: string }) => ({ terkirim: 1 }));
-vi.mock("@/lib/push", () => ({ kirimKePenghuni: kirim }));
+// Cron kini mengirim satu larik pesan; dipecah per penerima agar pernyataan di bawah tetap memeriksa isi per penghuni.
+const kirimBanyak = vi.fn(async (pesan: { id_penghuni: string; isi: { title: string; body: string } }[]) => {
+  for (const p of pesan) await kirim(p.id_penghuni, p.isi);
+  return { terkirim: pesan.length };
+});
+vi.mock("@/lib/push", () => ({ kirimKePenghuniBanyak: kirimBanyak }));
 
 let tenant: typeof import("@/lib/tenant");
 let jobs: typeof import("@/lib/jobs");
