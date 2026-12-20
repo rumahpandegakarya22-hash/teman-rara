@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { trPushSubscription } from "@/db/schema";
@@ -31,7 +32,8 @@ export async function POST(request: Request) {
         set: {
           p256dh: keys.p256dh,
           auth: keys.auth,
-          id_penghuni: idPenghuni,
+          // Tamu (tanpa sesi) tidak boleh melepas tautan yang sudah ada.
+          id_penghuni: idPenghuni ?? sql`${trPushSubscription.id_penghuni}`,
           deleted_at: null,
           updated_at: new Date().toISOString(),
         },
