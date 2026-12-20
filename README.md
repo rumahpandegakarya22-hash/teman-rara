@@ -124,6 +124,15 @@ Status pengaduan diubah lewat dashboard existing, bukan dari sini.
 - **Masukan anonim**: isi `ANONIM_SECRET` (acak, minimal 32 karakter) di env/secret
   server, jangan di-commit. Dipakai membuat kode samaran pengirim; kalau diganti,
   masukan anonim lama tidak lagi dikenali sebagai milik pengirimnya.
+- **Izin push wajib (`GERBANG_PUSH`)**: nilai `1` menghidupkan layar "Aktifkan notifikasi"
+  di halaman penghuni (Kamar, Pengaduan, Profil, Pengajuan); selain itu mati (bawaan).
+  Pasang lewat dashboard Cloudflare (Workers & Pages → teman-rara → Settings → Variables),
+  bukan lewat GitHub: `keep_vars` menjaganya antar-deploy dan perubahannya langsung
+  berlaku tanpa deploy. Hapus/ubah nilainya untuk mematikan gerbang.
+- **Pengiriman push terbagi (`PUSH_PER_LOT`)**: opsional, bilangan bulat 1-10 (bawaan 3).
+  Jumlah perangkat per kelompok pengiriman; turunkan bila dashboard Cloudflare
+  (Metrics → Errors by outcome) menampilkan `exceededCpu` saat pengumuman dikirim.
+  Kelompok dikirim lewat binding `WORKER_SELF_REFERENCE` ke `/api/push/lot` (dijaga `CRON_SECRET`).
 - **Unggah berkas**: ke Cloudflare R2 bila `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`,
   `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` terisi (`wrangler secret put <nama>`);
   selain itu ke Google Drive (`DRIVE_FOLDER_*`). Aplikasi operasional harus bisa
