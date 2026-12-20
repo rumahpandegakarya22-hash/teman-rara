@@ -20,6 +20,13 @@ export function tentukanLayar(k: KeadaanPerangkat): Layar {
   return "aktifkan";
 }
 
+/** Setelah sekian kali gagal mendaftarkan perangkat, jangan biarkan penghuni mengulang tanpa akhir. */
+export const MAKS_GAGAL = 2;
+
+export function layarSetelahGagal(jumlahGagal: number): Layar {
+  return jumlahGagal >= MAKS_GAGAL ? "tidak_didukung" : "aktifkan";
+}
+
 export const TEKS_GERBANG = {
   ios: "Untuk perangkat iOS, tambahkan Teman Rara ke Layar Utama/Home Screen",
   android: "Gunakan Chrome dan jangan buka dari dalam WhatsApp atau Instagram.",

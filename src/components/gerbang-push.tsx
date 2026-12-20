@@ -1,29 +1,42 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { BellRing } from "lucide-react";
 import { FlowButton } from "@/components/ui/flow-button";
-import { TEKS_GERBANG, tentukanLayar, type Layar } from "@/lib/gerbang-push";
-import { bacaKeadaanPerangkat, daftarkanPerangkat } from "@/lib/push-klien";
+import { MAKS_GAGAL, TEKS_GERBANG, layarSetelahGagal, tentukanLayar, type Layar } from "@/lib/gerbang-push";
+import { bacaKeadaanPerangkat, daftarkanPerangkat, pantauKembaliKeAplikasi, sinkronkanLangganan } from "@/lib/push-klien";
 
 /**
  * Halaman selalu dirender (tanpa kedipan bagi yang sudah mengizinkan). Bila izin belum
  * ada, layar penuh menutupi halaman dan isinya dinonaktifkan. Bukan batas keamanan.
  */
-export default function GerbangPush({ aktif, children }: { aktif: boolean; children: React.ReactNode }) {
+export default function GerbangPush({
+  aktif,
+  penghuniId,
+  children,
+}: {
+  aktif: boolean;
+  penghuniId: string;
+  children: React.ReactNode;
+}) {
   const [layar, setLayar] = useState<Layar | "memuat">("memuat");
   const [ios, setIos] = useState(false);
   const [sibuk, setSibuk] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
+  const [jumlahGagal, setJumlahGagal] = useState(0);
 
   const periksa = useCallback(async () => {
     const keadaan = await bacaKeadaanPerangkat();
     const hasil = tentukanLayar(keadaan);
     setIos(keadaan.ios);
+    if (hasil === "lolos") void sinkronkanLangganan(penghuniId);
     if (hasil !== "daftar_ulang") return setLayar(hasil);
     // Izin sudah ada tetapi perangkat belum terdaftar: daftarkan diam-diam, gagal = minta ulang.
-    setLayar((await daftarkanPerangkat()) === "granted" ? "lolos" : "aktifkan");
-  }, []);
+    if ((await daftarkanPerangkat()) === "granted") return setLayar("lolos");
+    setJumlahGagal(1);
+    setLayar("aktifkan");
+  }, [penghuniId]);
 
   // Izin dan langganan hanya bisa dibaca di peramban, jadi setelah mount (bukan saat render server).
   /* eslint-disable react-hooks/set-state-in-effect */
@@ -31,6 +44,12 @@ export default function GerbangPush({ aktif, children }: { aktif: boolean; child
     if (aktif) void periksa();
   }, [aktif, periksa]);
   /* eslint-enable react-hooks/set-state-in-effect */
+
+  // Mengubah izin di Pengaturan lalu kembali ke aplikasi tidak memuat ulang halaman (terutama di iOS).
+  useEffect(() => {
+    if (!aktif) return;
+    return pantauKembaliKeAplikasi(document, () => void periksa());
+  }, [aktif, periksa]);
 
   if (!aktif) return <>{children}</>;
 
@@ -43,7 +62,13 @@ export default function GerbangPush({ aktif, children }: { aktif: boolean; child
     setSibuk(false);
     if (hasil === "granted") setLayar("lolos");
     else if (hasil === "denied") setLayar("ditolak");
-    else setGalat(hasil === "default" ? "Izin belum diberikan. Coba lagi." : "Gagal mengaktifkan notifikasi. Coba lagi sebentar.");
+    else if (hasil === "default") setGalat("Izin belum diberikan. Coba lagi.");
+    else {
+      const n = jumlahGagal + 1;
+      setJumlahGagal(n);
+      if (n >= MAKS_GAGAL) setLayar(layarSetelahGagal(n));
+      else setGalat("Gagal mengaktifkan notifikasi. Coba lagi sebentar.");
+    }
   };
 
   return (
@@ -70,6 +95,12 @@ export default function GerbangPush({ aktif, children }: { aktif: boolean; child
           {layar === "ditolak" && <p className="t-body max-w-[40ch] text-fg-secondary">{TEKS_GERBANG.ditolak}</p>}
           {layar === "tidak_didukung" && <p className="t-body max-w-[40ch] text-fg-secondary">{TEKS_GERBANG.tidakDidukung}</p>}
 
+          {(layar === "pasang_layar_utama" || layar === "ditolak") && (
+            <button type="button" onClick={() => void periksa()} className="btn-anim min-h-12 rounded-md border border-line px-5 t-label">
+              Periksa lagi
+            </button>
+          )}
+
           {layar === "aktifkan" && (
             <>
               <p className="t-body max-w-[40ch] text-fg-secondary">
@@ -92,6 +123,9 @@ export default function GerbangPush({ aktif, children }: { aktif: boolean; child
               </FlowButton>
             </>
           )}
+          <Link href="/" className="btn-anim mt-2 inline-flex min-h-12 items-center t-label text-action">
+            Ke Papan Informasi
+          </Link>
         </div>
       )}
     </>

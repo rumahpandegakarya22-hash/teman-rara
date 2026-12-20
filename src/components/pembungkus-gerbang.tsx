@@ -8,5 +8,10 @@ export default async function PembungkusGerbang({ children }: { children: React.
   if (saklar !== "1") return <>{children}</>;
 
   const sesi = await getSesiPenghuni();
-  return <GerbangPush aktif={gerbangDiperlukan(saklar, sesi.status)}>{children}</GerbangPush>;
+  const penghuniId = sesi.status === "aktif" ? sesi.penghuni.id_penghuni : "";
+  return (
+    <GerbangPush aktif={gerbangDiperlukan(saklar, sesi.status)} penghuniId={penghuniId}>
+      {children}
+    </GerbangPush>
+  );
 }

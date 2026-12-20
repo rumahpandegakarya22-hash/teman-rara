@@ -51,7 +51,67 @@ export async function daftarkanPerangkat(): Promise<"granted" | "denied" | "defa
       body: JSON.stringify(sub.toJSON()),
     });
     return res.ok ? "granted" : "gagal";
+  } catch (e) {
+    console.error("[push] pendaftaran perangkat gagal", e);
+    return "gagal";
+  }
+}
+
+type DepSinkron = {
+  storage?: Pick<Storage, "getItem" | "setItem">;
+  ambilLangganan?: () => Promise<{ toJSON(): unknown } | null>;
+  kirim?: (url: string, init: { method: string; headers: Record<string, string>; body: string }) => Promise<{ ok: boolean }>;
+};
+
+/**
+ * Perangkat yang sudah berlangganan di peramban dikirim ulang ke server sekali per sesi
+ * penghuni: menautkan perangkat ke penghuni yang sedang masuk (termasuk bila sebelumnya
+ * didaftarkan sebagai tamu atau oleh penghuni lain) dan mengaktifkan kembali barisnya.
+ */
+export async function sinkronkanLangganan(
+  kunci: string,
+  dep: DepSinkron = {},
+): Promise<"dikirim" | "dilewati" | "tidak_ada" | "gagal"> {
+  try {
+    const storage = dep.storage ?? sessionStorage;
+    const tanda = `push-sinkron:${kunci}`;
+    if (storage.getItem(tanda)) return "dilewati";
+
+    const ambil =
+      dep.ambilLangganan ??
+      (async () => {
+        const reg = await siapSW();
+        return reg ? reg.pushManager.getSubscription() : null;
+      });
+    const langganan = await ambil();
+    if (!langganan) return "tidak_ada";
+
+    const kirim = dep.kirim ?? ((url, init) => fetch(url, init));
+    const res = await kirim("/api/push/subscribe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(langganan.toJSON()),
+    });
+    if (!res.ok) return "gagal";
+    storage.setItem(tanda, "1");
+    return "dikirim";
   } catch {
     return "gagal";
   }
+}
+
+/** Panggil `periksa` setiap kali halaman kembali terlihat (mis. setelah mengubah izin di Pengaturan). Mengembalikan fungsi pembatal. */
+export function pantauKembaliKeAplikasi(
+  doc: {
+    visibilityState: DocumentVisibilityState;
+    addEventListener(jenis: "visibilitychange", f: () => void): void;
+    removeEventListener(jenis: "visibilitychange", f: () => void): void;
+  },
+  periksa: () => void,
+): () => void {
+  const saatBerubah = () => {
+    if (doc.visibilityState === "visible") periksa();
+  };
+  doc.addEventListener("visibilitychange", saatBerubah);
+  return () => doc.removeEventListener("visibilitychange", saatBerubah);
 }

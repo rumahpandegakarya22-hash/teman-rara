@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TEKS_GERBANG, tentukanLayar, type KeadaanPerangkat } from "@/lib/gerbang-push";
+import { MAKS_GAGAL, TEKS_GERBANG, layarSetelahGagal, tentukanLayar, type KeadaanPerangkat } from "@/lib/gerbang-push";
 import { urlBase64ToUint8Array } from "@/lib/push-klien";
 
 const dasar: KeadaanPerangkat = { didukung: true, izin: "default", ios: false, mandiri: false, adaLangganan: false };
@@ -60,5 +60,14 @@ describe("urlBase64ToUint8Array", () => {
   });
   it("mendekode varian URL (karakter - dan _, tanpa padding)", () => {
     expect([...urlBase64ToUint8Array("-_8")]).toEqual([251, 255]);
+  });
+});
+
+describe("layarSetelahGagal", () => {
+  it("setelah gagal kedua kalinya penghuni tidak dibiarkan mengulang tanpa akhir", () => {
+    expect(MAKS_GAGAL).toBe(2);
+    expect(layarSetelahGagal(1)).toBe("aktifkan");
+    expect(layarSetelahGagal(2)).toBe("tidak_didukung");
+    expect(layarSetelahGagal(5)).toBe("tidak_didukung");
   });
 });

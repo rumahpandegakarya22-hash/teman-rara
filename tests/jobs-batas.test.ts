@@ -2,9 +2,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { buatDbUji } from "./helpers/db-uji";
 import { invoiceSewa, occupancyHistory, tenantComplain, trComplainSync } from "@/db/schema";
 
+let uji: Awaited<ReturnType<typeof buatDbUji>>;
 vi.mock("@/db", async () => {
-  const t = await buatDbUji();
-  return { db: t.db };
+  uji = await buatDbUji();
+  return { db: uji.db };
 });
 type Pesan = { id_penghuni: string; isi: { title: string; body: string; url?: string } };
 const kirim = vi.fn(async (pesan: Pesan[]) => ({ terkirim: pesan.length }));
@@ -93,5 +94,30 @@ describe("batas per putaran: status pengaduan", () => {
     const hasil = await jobs.sinkronStatusPengaduan();
     expect(pesanDikirim()).toHaveLength(0);
     expect(hasil.pertama_kali_dicatat).toBe(1);
+  });
+});
+
+describe("kueri penjaga pengingat", () => {
+  it("pengingat yang sudah tercatat tidak menyisipkan penjaga lagi di putaran berikutnya", async () => {
+    for (let i = 0; i < 4; i++) {
+      const id = `K${i}`;
+      await db.insert(occupancyHistory).values({ id_penghuni: id, nama: id, no_kamar: "1", tanggal_mulai: "2026-01-01" });
+      await db.insert(invoiceSewa).values({
+        no_inv: `INV-${id}`, id_penghuni: id, nama: id, no_kamar: "1",
+        periode_akhir: "2026-11-07", tanggal_pembayaran: "2026-10-08", grand_total: 1_000_000,
+      });
+    }
+    const sisipan = vi.spyOn(uji.client, "execute");
+    const hitung = () =>
+      sisipan.mock.calls.filter(([stmt]) => /insert\s+into\s+"tr_invoice_reminder_sync"/i.test(typeof stmt === "string" ? stmt : (stmt as { sql: string }).sql)).length;
+
+    await jobs.jalankanPengingatJatuhTempo();
+    expect(hitung()).toBe(4);
+
+    sisipan.mockClear();
+    await jobs.jalankanPengingatJatuhTempo();
+    expect(hitung()).toBe(0);
+    expect(pesanDikirim().filter((p) => p.id_penghuni.startsWith("K"))).toHaveLength(4);
+    sisipan.mockRestore();
   });
 });

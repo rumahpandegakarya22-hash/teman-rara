@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, gt, gte, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { and, eq, gt, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { aktTagihanSaldo, invoiceSewa, tenantComplain, trCicilanReminderSync, trComplainSync, trInvoiceReminderSync } from "@/db/schema";
 import { bukuBaru } from "@/lib/buku-baru";
@@ -72,6 +72,31 @@ export async function jalankanPengingatJatuhTempo() {
   let dicek = 0;
   const cicilan = await cicilanBerjalan();
 
+  // Yang sudah tercatat dibaca sekali di sini, bukan dicoba disisipkan satu per satu tiap putaran:
+  // kueri satu proses tetap terbatas (Workers Free: 50 permintaan keluar per proses).
+  const idSewa = [...perPenghuni.values()].map((t) => t.id);
+  const sudahSewa = new Set(
+    idSewa.length === 0
+      ? []
+      : (
+          await db
+            .select({ id: trInvoiceReminderSync.invoiceSewaId, offset: trInvoiceReminderSync.offsetHari })
+            .from(trInvoiceReminderSync)
+            .where(inArray(trInvoiceReminderSync.invoiceSewaId, idSewa))
+        ).map((r) => `${r.id}:${r.offset}`),
+  );
+  const idCicilan = cicilan.map((c) => c.tagihan_id).filter((id): id is number => id != null);
+  const sudahCicilan = new Set(
+    idCicilan.length === 0
+      ? []
+      : (
+          await db
+            .select({ id: trCicilanReminderSync.tagihanId, tempo: trCicilanReminderSync.jatuhTempo, offset: trCicilanReminderSync.offsetHari })
+            .from(trCicilanReminderSync)
+            .where(inArray(trCicilanReminderSync.tagihanId, idCicilan))
+        ).map((r) => `${r.id}|${r.tempo}|${r.offset}`),
+  );
+
   for (const t of perPenghuni.values()) {
     if (!t.id_penghuni || !t.periode_akhir) continue;
 
@@ -81,6 +106,7 @@ export async function jalankanPengingatJatuhTempo() {
     const offset = selisihHari(hariIni, t.periode_akhir);
     if (!adaTitik(offset)) continue;
     dicek++;
+    if (sudahSewa.has(`${t.id}:${offset}`)) continue;
     if (pesan.length >= MAKS_PER_PUTARAN) break;
 
     // Insert cuma sukses kalau (invoice, offset) ini belum pernah dicatat —
@@ -109,6 +135,7 @@ export async function jalankanPengingatJatuhTempo() {
     const offset = selisihHari(hariIni, c.jatuh_tempo_cicilan);
     if (!adaTitik(offset)) continue;
     dicek++;
+    if (sudahCicilan.has(`${c.tagihan_id}|${c.jatuh_tempo_cicilan}|${offset}`)) continue;
     if (pesan.length >= MAKS_PER_PUTARAN) break;
 
     const baru = await db
