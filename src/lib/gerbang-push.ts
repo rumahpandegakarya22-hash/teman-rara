@@ -28,3 +28,8 @@ export const TEKS_GERBANG = {
   tombol: "Aktifkan notifikasi",
   aktif: "Notifikasi aktif di perangkat ini",
 } as const;
+
+/** Gerbang hanya untuk penghuni aktif dan hanya bila saklar GERBANG_PUSH bernilai "1". */
+export function gerbangDiperlukan(saklar: string | undefined, statusSesi: string): boolean {
+  return saklar === "1" && statusSesi === "aktif";
+}
