@@ -10,7 +10,9 @@ vi.mock("@/db", async () => {
   return { db: uji.db };
 });
 
-const bangun = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => ({ method: "POST", headers: {}, body: "x" })));
+const bangun = vi.hoisted(() =>
+  vi.fn<(isi: { data: string }) => Promise<object>>(async () => ({ method: "POST", headers: {}, body: "x" })),
+);
 vi.mock("@block65/webcrypto-web-push", () => ({ buildPushPayload: bangun }));
 
 const binding = vi.hoisted(() => ({ ada: true, fetch: vi.fn() }));
@@ -180,7 +182,7 @@ describe("pengirim ke penghuni", () => {
       { id_penghuni: `C${nomor}`, isi: { title: "untuk C", body: "x" } },
       { id_penghuni: `D${nomor}`, isi: { title: "untuk D", body: "y" } },
     ]);
-    const judul = bangun.mock.calls.map((c) => JSON.parse((c[0] as { data: string }).data).title).sort();
+    const judul = bangun.mock.calls.map(([isi]) => JSON.parse(isi.data).title).sort();
     expect(judul).toEqual(["untuk C", "untuk C", "untuk D"]);
     expect(hasil.terkirim).toBe(3);
   });

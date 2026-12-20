@@ -1,6 +1,6 @@
 import "server-only";
 import { buildPushPayload } from "@block65/webcrypto-web-push";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { escapeHtml, kirimTelegram } from "@/lib/telegram";
 import { trPushSubscription } from "@/db/schema";
