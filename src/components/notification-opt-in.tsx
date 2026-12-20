@@ -2,12 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Bell, Check } from "lucide-react";
-
-function urlBase64ToUint8Array(base64: string) {
-  const padded = (base64 + "=".repeat((4 - (base64.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/");
-  const raw = atob(padded);
-  return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
-}
+import { daftarkanPerangkat } from "@/lib/push-klien";
 
 type Status = "unsupported" | "default" | "granted" | "denied" | "loading";
 
@@ -29,30 +24,9 @@ export default function NotificationOptIn() {
 
   const aktifkan = async () => {
     setStatus("loading");
-    const izin = await Notification.requestPermission();
-    if (izin !== "granted") {
-      setStatus(izin as Status);
-      return;
-    }
-
-    const kunci = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-    if (kunci) {
-      try {
-        const reg = await navigator.serviceWorker.ready;
-        const sub = await reg.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(kunci),
-        });
-        await fetch("/api/push/subscribe", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(sub.toJSON()),
-        });
-      } catch {
-        /* langganan push gagal — notifikasi in-app tetap berfungsi */
-      }
-    }
-    setStatus("granted");
+    await daftarkanPerangkat();
+    // Status mengikuti izin sebenarnya; bila langganan gagal tetapi izin ada, gerbang mendaftarkan ulang.
+    setStatus(Notification.permission as Status);
   };
 
   return (
