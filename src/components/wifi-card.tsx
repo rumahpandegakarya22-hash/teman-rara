@@ -19,14 +19,16 @@ export default function WifiCard({ ssid, password }: { ssid: string; password: s
   };
 
   return (
-    <section className="rounded-lg border border-line bg-raised p-5 elev-1">
+    <section className="flex flex-col rounded-lg border border-line bg-raised p-5 elev-1">
       <h2 className="t-h3 mb-4 flex items-center gap-2">
         <Wifi size={20} className="text-action" aria-hidden />
         WiFi Kamar
       </h2>
 
-      <dl className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-3">
+      {/* Kartu bisa dipanjangkan induknya (sejajar dengan kartu di sebelah): kedua baris
+          membagi sisa tinggi sama rata dan isinya di tengah, bukan menumpuk di atas. */}
+      <dl className="flex flex-1 flex-col">
+        <div className="flex flex-1 items-center justify-between gap-3 pb-3">
           <div className="min-w-0">
             <dt className="t-caption text-fg-secondary">Nama jaringan</dt>
             <dd className="t-body truncate font-medium">{ssid}</dd>
@@ -65,7 +67,7 @@ export default function WifiCard({ ssid, password }: { ssid: string; password: s
           </button>
         </div>
 
-        <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
+        <div className="flex flex-1 items-center justify-between gap-3 border-t border-line pt-3">
           <div className="min-w-0">
             <dt className="t-caption text-fg-secondary">Kata sandi</dt>
             <dd className="t-body truncate font-medium">{tampil ? password : "••••••••"}</dd>
