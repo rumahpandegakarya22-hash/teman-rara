@@ -6,7 +6,7 @@ export default function RiwayatPembayaranSoon() {
   return (
     <Link
       href="/kamar/riwayat"
-      className="flex items-center gap-3 rounded-lg border border-line bg-raised p-5 elev-1"
+      className="flex h-full items-center gap-3 rounded-lg border border-line bg-raised p-5 elev-1"
     >
       <History size={20} className="shrink-0 text-action" aria-hidden />
       <span className="flex-1">

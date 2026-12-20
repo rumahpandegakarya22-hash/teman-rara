@@ -59,7 +59,11 @@ export default async function ProfilPage() {
       </header>
       </StaggerItem>
 
-      <StaggerItem>
+      {/* Layar lebar: dua kolom mandiri supaya "Keluar" menempel di bawah kartu Keamanan Akun,
+          bukan terdorong ke baris berikutnya. Di HP pembungkus lenyap (contents) dan urutan
+          mengikuti kelas order-*. */}
+      <div className="contents lg:flex lg:flex-col lg:gap-8">
+      <StaggerItem className="order-1">
       <section aria-labelledby="judul-data">
         <h2 id="judul-data" className="t-h3 mb-4">
           Data Kontak
@@ -72,7 +76,24 @@ export default async function ProfilPage() {
       </section>
       </StaggerItem>
 
-      <StaggerItem>
+      <StaggerItem className="order-3">
+      <section aria-labelledby="judul-notifikasi">
+        <h2 id="judul-notifikasi" className="t-h3 mb-4">
+          Notifikasi
+        </h2>
+        <PengaturanNotifikasi
+          awal={{
+            push: preferensi?.push ?? true,
+            email: preferensi?.email ?? true,
+            in_app: preferensi?.in_app ?? true,
+          }}
+        />
+      </section>
+      </StaggerItem>
+      </div>
+
+      <div className="contents lg:flex lg:flex-col lg:gap-8">
+      <StaggerItem className="order-2">
       <section aria-labelledby="judul-keamanan">
         <h2 id="judul-keamanan" className="t-h3 mb-4">
           Keamanan Akun
@@ -92,24 +113,10 @@ export default async function ProfilPage() {
       </section>
       </StaggerItem>
 
-      <StaggerItem>
-      <section aria-labelledby="judul-notifikasi">
-        <h2 id="judul-notifikasi" className="t-h3 mb-4">
-          Notifikasi
-        </h2>
-        <PengaturanNotifikasi
-          awal={{
-            push: preferensi?.push ?? true,
-            email: preferensi?.email ?? true,
-            in_app: preferensi?.in_app ?? true,
-          }}
-        />
-      </section>
-      </StaggerItem>
-
-      <StaggerItem>
+      <StaggerItem className="order-4">
         <TombolKeluar />
       </StaggerItem>
+      </div>
     </StaggerContainer>
     </main>
   );

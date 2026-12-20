@@ -57,7 +57,11 @@ export default async function KamarPage() {
       </header>
       </StaggerItem>
 
-      <StaggerItem>
+      {/* Layar lebar: dua kolom yang tingginya tidak saling mengikat, jadi kartu di bawah
+          "Sewa & Fasilitas" naik rapat. Di HP pembungkus ini lenyap (contents) dan urutan
+          tampil mengikuti kelas order-*. */}
+      <div className="contents lg:flex lg:flex-col lg:gap-6">
+      <StaggerItem className="order-1">
       <section className="rounded-lg border border-line bg-raised p-5 elev-1">
         <h2 className="t-h3 mb-4 flex items-center gap-2">
           <BedDouble size={20} className="text-action" aria-hidden />
@@ -107,20 +111,36 @@ export default async function KamarPage() {
       </section>
       </StaggerItem>
 
+      <StaggerItem className="order-7">
+      <KalkulatorSewa
+        tarif={{
+          harga_3bulan: penghuni.harga_3bulan,
+          harga_6bulan: penghuni.harga_6bulan,
+          harga_9bulan: penghuni.harga_9bulan,
+          harga_tahun: penghuni.harga_tahun,
+        }}
+        tipeKamar={penghuni.tipe_kamar}
+        listrikPerBulan={tagihan?.tambahan_listrik ?? 0}
+        mulaiDari={tagihan?.periode_akhir ?? null}
+      />
+      </StaggerItem>
+      </div>
+
+      <div className="contents lg:flex lg:flex-col lg:gap-6">
       {!sudahFeedback && (
-        <StaggerItem>
+        <StaggerItem className="order-2">
           <KartuFeedbackRutin />
         </StaggerItem>
       )}
 
       {penghuni.wifi_ssid && penghuni.wifi_password && (
-        <StaggerItem>
+        <StaggerItem className="order-3">
           <WifiCard ssid={penghuni.wifi_ssid} password={penghuni.wifi_password} />
         </StaggerItem>
       )}
 
       {tunggakanLama.length > 0 && (
-        <StaggerItem>
+        <StaggerItem className="order-4">
           <section role="alert" className="rounded-lg border border-line bg-raised p-5 elev-1">
             <h2 className="t-h3 mb-2 text-danger">Tagihan sebelumnya belum lunas</h2>
             <ul className="flex flex-col gap-1">
@@ -139,7 +159,7 @@ export default async function KamarPage() {
       )}
 
       {cicilanLain.length > 0 && (
-        <StaggerItem>
+        <StaggerItem className="order-5">
           <section className="rounded-lg border border-line bg-raised p-5 elev-1">
             <h2 className="t-h3 mb-2">Cicilan lain</h2>
             <ul className="flex flex-col gap-2">
@@ -163,7 +183,7 @@ export default async function KamarPage() {
       {/* Tagihan baru ditampilkan saat mendekati jatuh tempo (7 hari) atau sudah
           lewat. Di luar itu penghuni tidak perlu diingatkan. */}
       {tampilkanTagihan && tagihan && (
-        <StaggerItem>
+        <StaggerItem className="order-6">
         <section aria-labelledby="judul-tagihan">
           <h2 id="judul-tagihan" className="t-h3 mb-3 flex items-center gap-2">
             <ReceiptText size={20} className="text-action" aria-hidden />
@@ -176,46 +196,31 @@ export default async function KamarPage() {
         </section>
         </StaggerItem>
       )}
+      </div>
 
-      <StaggerItem>
-      <KalkulatorSewa
-        tarif={{
-          harga_3bulan: penghuni.harga_3bulan,
-          harga_6bulan: penghuni.harga_6bulan,
-          harga_9bulan: penghuni.harga_9bulan,
-          harga_tahun: penghuni.harga_tahun,
-        }}
-        tipeKamar={penghuni.tipe_kamar}
-        listrikPerBulan={tagihan?.tambahan_listrik ?? 0}
-        mulaiDari={tagihan?.periode_akhir ?? null}
-      />
-      </StaggerItem>
-
-      <StaggerItem>
+      {/* Dua pintu masuk sebaris dengan tinggi sama. */}
+      <div className="contents lg:col-span-2 lg:grid lg:grid-cols-2 lg:items-stretch lg:gap-6">
+      <StaggerItem className="order-8">
         <RiwayatPembayaranSoon />
       </StaggerItem>
 
-      <StaggerItem>
-      <section aria-labelledby="judul-pengajuan">
-        <h2 id="judul-pengajuan" className="t-h3 mb-3">Pengajuan</h2>
-        <div className="flex flex-col gap-3">
-          <Link
-            href="/pengajuan/checkout"
-            className="btn-anim flex min-h-12 items-center gap-3 rounded-lg border border-line bg-raised p-5 elev-1"
-          >
-            <LogOut size={20} className="shrink-0 text-action" aria-hidden />
-            <span className="flex-1">
-              <span className="t-body block font-medium">Pengajuan Checkout</span>
-              <span className="t-caption text-fg-secondary">Ajukan rencana keluar dari kost</span>
-            </span>
-            <ChevronRight size={20} className="icon-flow shrink-0 text-fg-secondary" aria-hidden />
-          </Link>
-        </div>
-      </section>
+      <StaggerItem className="order-9">
+        <Link
+          href="/pengajuan/checkout"
+          className="btn-anim flex h-full min-h-12 items-center gap-3 rounded-lg border border-line bg-raised p-5 elev-1"
+        >
+          <LogOut size={20} className="shrink-0 text-action" aria-hidden />
+          <span className="flex-1">
+            <span className="t-h3 block">Pengajuan Checkout</span>
+            <span className="t-caption text-fg-secondary">Ajukan rencana keluar dari kost</span>
+          </span>
+          <ChevronRight size={20} className="icon-flow shrink-0 text-fg-secondary" aria-hidden />
+        </Link>
       </StaggerItem>
+      </div>
 
       {riwayat.length > 0 && (
-        <StaggerItem>
+        <StaggerItem className="order-10 lg:col-span-2">
         <section>
           <h2 className="t-h3 mb-3">Riwayat Bukti Bayar</h2>
           <ul className="flex flex-col gap-2">
