@@ -1,15 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentUser } from "@clerk/nextjs/server";
-import { eq } from "drizzle-orm";
 import { KeyRound, ChevronRight } from "lucide-react";
 import FormProfil from "@/components/form-profil";
 import PengaturanNotifikasi from "@/components/pengaturan-notifikasi";
 import SewaBerakhir from "@/components/sewa-berakhir";
 import TombolKeluar from "@/components/tombol-keluar";
 import { StaggerContainer, StaggerItem } from "@/components/ui/stagger";
-import { db } from "@/db";
-import { trNotificationPreference } from "@/db/schema";
 import { wajibMasuk } from "@/lib/guard";
 import { getSesiPenghuni } from "@/lib/tenant";
 
@@ -23,19 +20,8 @@ export default async function ProfilPage() {
   if (sesi.status !== "aktif") return <SewaBerakhir />;
   const { penghuni } = sesi;
 
-  const [user, [preferensi]] = await Promise.all([
-    // Panggilan jaringan ke Clerk; hanya perlu kalau email belum ada di data kost.
-    penghuni.email ? Promise.resolve(null) : currentUser(),
-    db
-      .select({
-        push: trNotificationPreference.push_enabled,
-        email: trNotificationPreference.email_enabled,
-        in_app: trNotificationPreference.in_app_enabled,
-      })
-      .from(trNotificationPreference)
-      .where(eq(trNotificationPreference.id_penghuni, penghuni.id_penghuni))
-      .limit(1),
-  ]);
+  // Panggilan jaringan ke Clerk; hanya perlu kalau email belum ada di data kost.
+  const user = penghuni.email ? null : await currentUser();
 
   const inisial = penghuni.nama.trim().charAt(0).toUpperCase();
 
@@ -81,13 +67,7 @@ export default async function ProfilPage() {
         <h2 id="judul-notifikasi" className="t-h3 mb-4">
           Notifikasi
         </h2>
-        <PengaturanNotifikasi
-          awal={{
-            push: preferensi?.push ?? true,
-            email: preferensi?.email ?? true,
-            in_app: preferensi?.in_app ?? true,
-          }}
-        />
+        <PengaturanNotifikasi />
       </section>
       </StaggerItem>
       </div>

@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
-import { activeTenant, trNotificationPreference } from "@/db/schema";
+import { activeTenant } from "@/db/schema";
 import { hpSama, normalisasi62, normalisasiHp } from "@/lib/phone";
 import { kirimKePengelola } from "@/lib/push";
 import { getPenghuniAktif } from "@/lib/tenant";
@@ -60,32 +60,4 @@ export async function simpanProfil(_prev: ProfilState, formData: FormData): Prom
   revalidatePath("/profil");
   revalidatePath("/kamar");
   return { sukses: "Data kontak berhasil diperbarui." };
-}
-
-const JENIS = ["push", "email", "in_app"] as const;
-const preferensiSchema = z.object({ jenis: z.enum(JENIS), aktif: z.boolean() });
-
-export async function simpanPreferensi(jenis: string, aktif: boolean) {
-  const penghuni = await getPenghuniAktif();
-  if (!penghuni) return { ok: false as const, error: "Sesi tidak valid." };
-
-  const parsed = preferensiSchema.safeParse({ jenis, aktif });
-  if (!parsed.success) return { ok: false as const, error: "Preferensi tidak dikenal." };
-
-  const kolom = { push: "push_enabled", email: "email_enabled", in_app: "in_app_enabled" }[
-    parsed.data.jenis
-  ] as "push_enabled" | "email_enabled" | "in_app_enabled";
-
-  try {
-    await db
-      .insert(trNotificationPreference)
-      .values({ id_penghuni: penghuni.id_penghuni, [kolom]: parsed.data.aktif })
-      .onConflictDoUpdate({
-        target: trNotificationPreference.id_penghuni,
-        set: { [kolom]: parsed.data.aktif, updated_at: new Date().toISOString() },
-      });
-    return { ok: true as const };
-  } catch {
-    return { ok: false as const, error: "Gagal menyimpan preferensi." };
-  }
 }
