@@ -5,7 +5,7 @@ import { aktTagihanSaldo, invoiceSewa, tenantComplain, trCicilanReminderSync, tr
 import { bukuBaru } from "@/lib/buku-baru";
 import { formatTanggal } from "@/lib/format";
 import { normalisasiStatus } from "@/lib/kategori";
-import { kirimKePenghuni } from "@/lib/push";
+import { kirimKePenghuniBanyak, type IsiNotifikasi } from "@/lib/push";
 import { hariIniWIB, selisihHari, tambahHari } from "@/lib/waktu";
 import { bersihkanRateLimit } from "@/lib/rate-limit";
 
@@ -14,6 +14,12 @@ import { bersihkanRateLimit } from "@/lib/rate-limit";
 // pun (tiap 15 menit) — guard di tr_invoice_reminder_sync yang mencegah kirim
 // dobel di hari yang sama.
 const OFFSET_PENGINGAT = [7, 3, 1, 0, -3, -7] as const;
+
+// Batas per putaran cron: menjaga CPU dan jumlah kueri satu proses di Workers Free.
+// Yang belum tercatat pada tabel penjaga diambil putaran 15 menit berikutnya.
+const MAKS_PER_PUTARAN = 10;
+
+type PesanPenghuni = { id_penghuni: string; isi: IsiNotifikasi };
 
 const labelJarak = (offset: number) => (offset > 0 ? `H-${offset}` : offset === 0 ? "hari ini" : `telat ${-offset} hari`);
 const adaTitik = (offset: number) => OFFSET_PENGINGAT.includes(offset as (typeof OFFSET_PENGINGAT)[number]);
@@ -62,7 +68,7 @@ export async function jalankanPengingatJatuhTempo() {
   const perPenghuni = new Map<string, (typeof kandidat)[number]>();
   for (const k of kandidat) if (k.id_penghuni) perPenghuni.set(k.id_penghuni, k);
 
-  let terkirim = 0;
+  const pesan: PesanPenghuni[] = [];
   let dicek = 0;
   const cicilan = await cicilanBerjalan();
 
@@ -75,6 +81,7 @@ export async function jalankanPengingatJatuhTempo() {
     const offset = selisihHari(hariIni, t.periode_akhir);
     if (!adaTitik(offset)) continue;
     dicek++;
+    if (pesan.length >= MAKS_PER_PUTARAN) break;
 
     // Insert cuma sukses kalau (invoice, offset) ini belum pernah dicatat —
     // itulah guard-nya. Kalau sudah ada, skip (sudah dikirim sebelumnya).
@@ -87,12 +94,14 @@ export async function jalankanPengingatJatuhTempo() {
     if (berhasilDicatat.length === 0) continue;
 
     const label = labelJarak(offset);
-    const hasil = await kirimKePenghuni(t.id_penghuni, {
-      title: "Pengingat pembayaran sewa",
-      body: `Masa sewa kamu berakhir ${formatTanggal(t.periode_akhir)} (${label}). Hubungi pengelola untuk perpanjangan.`,
-      url: "/kamar",
+    pesan.push({
+      id_penghuni: t.id_penghuni,
+      isi: {
+        title: "Pengingat pembayaran sewa",
+        body: `Masa sewa kamu berakhir ${formatTanggal(t.periode_akhir)} (${label}). Hubungi pengelola untuk perpanjangan.`,
+        url: "/kamar",
+      },
     });
-    terkirim += hasil.terkirim;
   }
 
   for (const c of cicilan) {
@@ -100,6 +109,7 @@ export async function jalankanPengingatJatuhTempo() {
     const offset = selisihHari(hariIni, c.jatuh_tempo_cicilan);
     if (!adaTitik(offset)) continue;
     dicek++;
+    if (pesan.length >= MAKS_PER_PUTARAN) break;
 
     const baru = await db
       .insert(trCicilanReminderSync)
@@ -108,13 +118,18 @@ export async function jalankanPengingatJatuhTempo() {
       .returning({ id: trCicilanReminderSync.tagihanId });
     if (baru.length === 0) continue;
 
-    const hasil = await kirimKePenghuni(c.id_penghuni, {
-      title: "Pengingat cicilan",
-      body: `Cicilan ${c.jenis === "sewa" ? "sewa" : "tagihan"} kamu jatuh tempo ${formatTanggal(c.jatuh_tempo_cicilan)} (${labelJarak(offset)}). Buka aplikasi untuk melihat sisanya.`,
-      url: "/kamar",
+    pesan.push({
+      id_penghuni: c.id_penghuni,
+      isi: {
+        title: "Pengingat cicilan",
+        body: `Cicilan ${c.jenis === "sewa" ? "sewa" : "tagihan"} kamu jatuh tempo ${formatTanggal(c.jatuh_tempo_cicilan)} (${labelJarak(offset)}). Buka aplikasi untuk melihat sisanya.`,
+        url: "/kamar",
+      },
     });
-    terkirim += hasil.terkirim;
   }
+
+  // Satu kali kirim untuk semua pengingat putaran ini (terbagi per kelompok di lib/push).
+  const { terkirim } = pesan.length > 0 ? await kirimKePenghuniBanyak(pesan) : { terkirim: 0 };
 
   // Kebersihan tabel rate limit ikut di job rutin ini; kegagalannya tidak penting.
   await bersihkanRateLimit().catch(() => {});
@@ -133,7 +148,7 @@ export async function jalankanPengingatJatuhTempo() {
  * Job ini hanya menentukan kapan push dikirim.
  */
 export async function sinkronStatusPengaduan() {
-  const berubah = await db
+  const semuaBerubah = await db
     .select({
       id_complain: tenantComplain.id_complain,
       id_penghuni: tenantComplain.id_penghuni,
@@ -145,22 +160,27 @@ export async function sinkronStatusPengaduan() {
     .leftJoin(trComplainSync, eq(trComplainSync.id_complain, tenantComplain.id_complain))
     .where(or(isNull(trComplainSync.id_complain), ne(trComplainSync.last_status, tenantComplain.status)));
 
-  let notifikasi = 0;
+  // Sisanya belum tercatat di tr_complain_sync, jadi diambil putaran berikutnya.
+  const berubah = semuaBerubah.slice(0, MAKS_PER_PUTARAN);
+
+  const pesan: PesanPenghuni[] = [];
+  for (const row of berubah) {
+    const statusBaku = normalisasiStatus(row.status);
+    if (row.last_status !== null && normalisasiStatus(row.last_status) !== statusBaku) {
+      pesan.push({
+        id_penghuni: row.id_penghuni,
+        isi: { title: `Pengaduan ${statusBaku}`, body: row.title, url: `/pengaduan/${row.id_complain}` },
+      });
+    }
+  }
+  // Kirim dulu, baru catat (urutan lama dipertahankan).
+  const { terkirim: notifikasi } = pesan.length > 0 ? await kirimKePenghuniBanyak(pesan) : { terkirim: 0 };
+
   let baru = 0;
   const sekarang = new Date().toISOString();
 
   for (const row of berubah) {
     const pertamaKali = row.last_status === null;
-    const statusBaku = normalisasiStatus(row.status);
-
-    if (!pertamaKali && normalisasiStatus(row.last_status) !== statusBaku) {
-      const hasil = await kirimKePenghuni(row.id_penghuni, {
-        title: `Pengaduan ${statusBaku}`,
-        body: row.title,
-        url: `/pengaduan/${row.id_complain}`,
-      });
-      notifikasi += hasil.terkirim;
-    }
     if (pertamaKali) baru++;
 
     await db
