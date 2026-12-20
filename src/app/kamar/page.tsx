@@ -17,6 +17,10 @@ import { hariIniWIB, selisihHari } from "@/lib/waktu";
 
 export const dynamic = "force-dynamic";
 
+// Kartu terakhir di tiap kolom memanjang sampai dasar kolom yang lebih tinggi, jadi dasar
+// kartu Kalkulator dan kartu di kolom kanan sejajar. Dikelas literal agar terbaca Tailwind.
+const RATA_BAWAH = "lg:self-stretch lg:[&>:last-child]:flex-1 lg:[&>:last-child>*]:h-full";
+
 export default async function KamarPage() {
   await wajibMasuk("/kamar");
 
@@ -42,6 +46,15 @@ export default async function KamarPage() {
     tagihan != null &&
     tagihan.status !== "lunas" &&
     ((tagihan.status === "sebagian" && !tagihan.jatuh_tempo_cicilan) || (sisaHari != null && sisaHari <= HARI_TAMPIL));
+  // Hanya diratakan saat kolom kanan berisi Feedback + WiFi: selisih tinggi kecil. Di keadaan lain
+  // (tagihan tampil, feedback sudah diisi, WiFi belum ada) selisihnya besar dan kartu akan
+  // melar dengan ruang kosong, jadi dibiarkan setinggi isinya.
+  const rataBawah =
+    !sudahFeedback &&
+    Boolean(penghuni.wifi_ssid && penghuni.wifi_password) &&
+    !tampilkanTagihan &&
+    tunggakanLama.length === 0 &&
+    cicilanLain.length === 0;
   const fasilitas = (penghuni.fasilitas ?? "")
     .split(/[\n,]/)
     .map((f) => f.trim())
@@ -60,7 +73,7 @@ export default async function KamarPage() {
       {/* Layar lebar: dua kolom yang tingginya tidak saling mengikat, jadi kartu di bawah
           "Sewa & Fasilitas" naik rapat. Di HP pembungkus ini lenyap (contents) dan urutan
           tampil mengikuti kelas order-*. */}
-      <div className="contents lg:flex lg:flex-col lg:gap-6">
+      <div className={`contents lg:flex lg:flex-col lg:gap-6 ${rataBawah ? RATA_BAWAH : ""}`}>
       <StaggerItem className="order-1">
       <section className="rounded-lg border border-line bg-raised p-5 elev-1">
         <h2 className="t-h3 mb-4 flex items-center gap-2">
@@ -126,7 +139,7 @@ export default async function KamarPage() {
       </StaggerItem>
       </div>
 
-      <div className="contents lg:flex lg:flex-col lg:gap-6">
+      <div className={`contents lg:flex lg:flex-col lg:gap-6 ${rataBawah ? RATA_BAWAH : ""}`}>
       {!sudahFeedback && (
         <StaggerItem className="order-2">
           <KartuFeedbackRutin />
