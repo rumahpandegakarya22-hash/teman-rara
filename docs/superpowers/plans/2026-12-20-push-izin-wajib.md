@@ -198,3 +198,14 @@ Aturan `tentukanLayar`, dievaluasi berurutan: `ios && !mandiri` → `pasang_laya
 - [ ] **Step 2: Verifikasi akhir** pada pohon bersih: `npm test`, `npm run typecheck`, `npm run lint`; simulasi CI pada klon bersih (`git clone` ke folder sementara, `npm ci`, ketiga perintah itu) dengan Node 24.
 - [ ] **Step 3: Daftar uji manual setelah deploy** ditambahkan ke akhir dokumen rencana ini (bukan dikerjakan agen): (a) deploy dengan `GERBANG_PUSH` tidak diset; (b) buat pengaduan dengan akun sendiri, tanggapi dari Ops, notifikasi masuk ke perangkat akun itu; (c) coba di iPhone (Layar Utama) dan HP Android (Chrome); (d) pasang `GERBANG_PUSH=1` di dashboard Cloudflare; (e) pantau "Errors by outcome" untuk `exceededCpu` pada pengumuman pertama dan turunkan `PUSH_PER_LOT` bila ada.
 - [ ] **Step 4: Commit** `docs: variabel GERBANG_PUSH dan PUSH_PER_LOT`
+
+---
+
+## Daftar uji manual setelah deploy (dijalankan pengguna, bukan agen)
+
+1. Deploy dengan `GERBANG_PUSH` **tidak** diset. Pastikan Kamar, Pengaduan, Profil, dan Pengajuan tampil normal untuk akun penghuni.
+2. Dengan akun sendiri di iPhone (ditambahkan ke Layar Utama) dan HP Android (Chrome): buka kartu "Aktifkan pemberitahuan" di Beranda, izinkan, lalu cek kartu status di Profil berbunyi "Notifikasi aktif di perangkat ini".
+3. Buat pengaduan dengan akun itu, tanggapi dari Ops. Notifikasi hanya masuk ke perangkat akun itu.
+4. Pasang `GERBANG_PUSH=1` di dashboard Cloudflare. Dengan perangkat yang belum mengizinkan: layar "Aktifkan notifikasi untuk melanjutkan" tampil, tombol meminta izin, dan setelah diizinkan halaman terbuka. Di iPhone yang dibuka dari Safari: teks Layar Utama tampil.
+5. Pasang pengumuman dari Ops. Pantau dashboard **Workers & Pages → teman-rara → Metrics → Errors by outcome** untuk `exceededCpu`; bila ada, turunkan `PUSH_PER_LOT` lewat dashboard.
+6. Jalan mundur: hapus atau ubah `GERBANG_PUSH` di dashboard Cloudflare; efeknya langsung.
