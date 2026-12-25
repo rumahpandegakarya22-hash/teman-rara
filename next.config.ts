@@ -40,6 +40,8 @@ const nextConfig: NextConfig = {
           { key: "Content-Security-Policy-Report-Only", value: CSP },
         ],
       },
+      // Pratinjau kontrak di formulir pendaftaran memakai iframe dari domain sendiri.
+      { source: "/api/kontrak", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] },
       {
         source: "/sw.js",
         headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }],
