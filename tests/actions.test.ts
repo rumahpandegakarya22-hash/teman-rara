@@ -745,3 +745,17 @@ describe("batas masukan anonim", () => {
     expect(kunci.join(" ")).not.toContain("ANON1");
   });
 });
+
+describe("batas kiriman per penghuni", () => {
+  it("profil, checkout, dan feedback berhenti setelah 10 percobaan per jam", async () => {
+    const { simpanProfil } = await import("@/app/profil/actions");
+    const { kirimPengajuanCheckout } = await import("@/app/pengajuan/checkout/actions");
+    const { kirimFeedbackRutin } = await import("@/app/feedback/actions");
+    await penghuni("BATAS1", 98);
+    for (const aksi of [simpanProfil, kirimPengajuanCheckout, kirimFeedbackRutin]) {
+      const kirimKosong = async () => ((await aksi({}, new FormData())) as { error?: string }).error;
+      for (let i = 0; i < 10; i++) expect(await kirimKosong()).not.toMatch(/Terlalu banyak/);
+      expect(await kirimKosong()).toMatch(/Terlalu banyak/);
+    }
+  });
+});

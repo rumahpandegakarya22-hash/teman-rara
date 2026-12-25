@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { activeTenant } from "@/db/schema";
 import { hpSama, normalisasi62, normalisasiHp } from "@/lib/phone";
 import { kirimKePengelola } from "@/lib/push";
+import { cobaPakai } from "@/lib/rate-limit";
 import { getPenghuniAktif } from "@/lib/tenant";
 
 /**
@@ -26,6 +27,9 @@ export type ProfilState = { error?: string; sukses?: string };
 export async function simpanProfil(_prev: ProfilState, formData: FormData): Promise<ProfilState> {
   const penghuni = await getPenghuniAktif();
   if (!penghuni) return { error: "Sesi tidak valid. Coba masuk ulang." };
+  if (!(await cobaPakai(`profil:${penghuni.id_penghuni}`, 10, 3600)).ok) {
+    return { error: "Terlalu banyak percobaan. Coba lagi nanti." };
+  }
 
   const parsed = profilSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {

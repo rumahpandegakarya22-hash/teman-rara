@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { trFeedbackAnonim, trFeedbackPartisipasi } from "@/db/schema";
 import { pesanAman } from "@/lib/anonim";
 import { sudahIsiFeedbackBulanIni } from "@/lib/feedback-rutin";
+import { cobaPakai } from "@/lib/rate-limit";
 import { getPenghuniAktif } from "@/lib/tenant";
 import { hariIniWIB } from "@/lib/waktu";
 
@@ -20,6 +21,9 @@ export type FeedbackState = { error?: string; sukses?: boolean };
 export async function kirimFeedbackRutin(_prev: FeedbackState, formData: FormData): Promise<FeedbackState> {
   const penghuni = await getPenghuniAktif();
   if (!penghuni) return { error: "Kamu belum terhubung ke kamar mana pun." };
+  if (!(await cobaPakai(`feedback:${penghuni.id_penghuni}`, 10, 3600)).ok) {
+    return { error: "Terlalu banyak percobaan. Coba lagi nanti." };
+  }
 
   const parsed = schema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Isian belum benar." };

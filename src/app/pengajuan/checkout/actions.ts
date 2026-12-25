@@ -10,6 +10,7 @@ import { pesanAman } from "@/lib/anonim";
 import { NAMA_RATING, NAMA_TEKS, NAMA_YA_TIDAK } from "@/lib/exit-survey";
 import { adaCheckoutMenunggu } from "@/lib/pengajuan";
 import { kirimKePengelola } from "@/lib/push";
+import { cobaPakai } from "@/lib/rate-limit";
 import { getPenghuniAktif } from "@/lib/tenant";
 import { hariIniWIB } from "@/lib/waktu";
 
@@ -38,6 +39,9 @@ export async function kirimPengajuanCheckout(
 ): Promise<PengajuanState> {
   const penghuni = await getPenghuniAktif();
   if (!penghuni) return { error: "Kamu belum terhubung ke kamar mana pun." };
+  if (!(await cobaPakai(`checkout:${penghuni.id_penghuni}`, 10, 3600)).ok) {
+    return { error: "Terlalu banyak percobaan. Coba lagi nanti." };
+  }
 
   const parsed = schema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Ada isian yang belum benar." };
