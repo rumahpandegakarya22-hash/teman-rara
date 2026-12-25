@@ -8,7 +8,7 @@ import NotificationOptIn from "@/components/notification-opt-in";
 import AkordionDokumen from "@/components/akordion-dokumen";
 import PengaduanProgress from "@/components/pengaduan-progress";
 import { FlowLink } from "@/components/ui/flow-button";
-import { StaggerContainer, StaggerItem } from "@/components/ui/stagger";
+import { StaggerContainer, StaggerGroup, StaggerItem } from "@/components/ui/stagger";
 import { Baris, TeksKartu } from "@/components/ui/teks-kartu";
 import UpdateWatcher from "@/components/update-watcher";
 import { getPengumuman } from "@/lib/board";
@@ -36,17 +36,23 @@ export default async function PapanInformasiPage() {
         </StaggerItem>
         <UpdateWatcher />
 
-        <StaggerItem className="lg:col-span-2">
+        <StaggerGroup className="lg:col-span-2">
           <header className="mb-8">
-            <p className="t-overline text-fg-secondary">Kost Tiga Dara</p>
-            <h1 className="t-h1 mt-1">Papan Informasi</h1>
-            <p className="t-body-sm mt-2 text-fg-secondary">
-              {login
-                ? "Pengumuman dan peraturan terbaru dari pengelola."
-                : "Masuk untuk membaca pengumuman lengkap. Peraturan umum bisa dibaca tanpa akun."}
-            </p>
+            <StaggerItem>
+              <p className="t-overline text-fg-secondary">Kost Tiga Dara</p>
+            </StaggerItem>
+            <StaggerItem>
+              <h1 className="t-h1 mt-1">Papan Informasi</h1>
+            </StaggerItem>
+            <StaggerItem>
+              <p className="t-body-sm mt-2 text-fg-secondary">
+                {login
+                  ? "Pengumuman dan peraturan terbaru dari pengelola."
+                  : "Masuk untuk membaca pengumuman lengkap. Peraturan umum bisa dibaca tanpa akun."}
+              </p>
+            </StaggerItem>
           </header>
-        </StaggerItem>
+        </StaggerGroup>
 
         <StaggerItem className="lg:col-span-2">
           <NotificationOptIn />
@@ -77,25 +83,32 @@ export default async function PapanInformasiPage() {
           </StaggerItem>
         )}
 
-        <StaggerItem>
+        <StaggerGroup>
         <section aria-labelledby="judul-pengumuman" className="mb-10">
+          <StaggerItem>
           <h2 id="judul-pengumuman" className="t-h2 mb-4 flex items-center gap-2">
             <Megaphone size={20} className="text-action" aria-hidden />
             Pengumuman
           </h2>
+          </StaggerItem>
 
           {pengumuman.length === 0 ? (
-            <EmptyState
-              icon={Megaphone}
-              title="Belum ada pengumuman"
-              description="Pengumuman terbaru dari pengelola akan muncul di sini."
-            />
+            <StaggerItem>
+              <EmptyState
+                icon={Megaphone}
+                title="Belum ada pengumuman"
+                description="Pengumuman terbaru dari pengelola akan muncul di sini."
+              />
+            </StaggerItem>
           ) : (
-            <div className="relative">
+            <StaggerGroup className="relative">
               {/* Sesi tidak login: isi pengumuman diburamkan, harus masuk untuk membaca. */}
-              <ul className={`flex flex-col gap-3 ${login ? "" : "pointer-events-none blur-[6px] select-none"}`}>
+              <StaggerGroup
+                as="ul"
+                className={`flex flex-col gap-3 ${login ? "" : "pointer-events-none blur-[6px] select-none"}`}
+              >
                 {pengumuman.map((item) => (
-                  <li key={item.id}>
+                  <StaggerItem as="li" key={item.id}>
                     <Link
                       href={login ? `/pengumuman/${item.id}` : "#"}
                       tabIndex={login ? undefined : -1}
@@ -116,9 +129,9 @@ export default async function PapanInformasiPage() {
                       </TeksKartu>
                       <ChevronRight size={20} className="icon-flow mt-1 shrink-0 text-fg-secondary" aria-hidden />
                     </Link>
-                  </li>
+                  </StaggerItem>
                 ))}
-              </ul>
+              </StaggerGroup>
 
               {!login && (
                 <div className="absolute inset-0 flex items-center justify-center">
@@ -132,13 +145,14 @@ export default async function PapanInformasiPage() {
                   </FlowLink>
                 </div>
               )}
-            </div>
+            </StaggerGroup>
           )}
         </section>
-        </StaggerItem>
+        </StaggerGroup>
 
-        <StaggerItem>
+        <StaggerGroup>
         <section aria-labelledby="judul-peraturan">
+          <StaggerItem>
           <h2 id="judul-peraturan" className="t-h2 mb-4 flex items-center gap-2">
             <ScrollText size={20} className="text-action" aria-hidden />
             Peraturan Kost
@@ -149,9 +163,10 @@ export default async function PapanInformasiPage() {
               ? "Ketuk untuk membuka dokumen."
               : "Versi umum. Masuk untuk membaca peraturan dan panduan lengkap penghuni."}
           </p>
+          </StaggerItem>
           <AkordionDokumen dokumen={login ? DOKUMEN_INTERNAL : DOKUMEN_UMUM} internal={login} />
         </section>
-        </StaggerItem>
+        </StaggerGroup>
       </StaggerContainer>
       </main>
     </>

@@ -7,7 +7,7 @@ import KartuFeedbackRutin from "@/components/kartu-feedback-rutin";
 import RiwayatPembayaranSoon from "@/components/riwayat-pembayaran-soon";
 import SewaBerakhir from "@/components/sewa-berakhir";
 import UploadBukti from "@/components/upload-bukti";
-import { StaggerContainer, StaggerItem } from "@/components/ui/stagger";
+import { StaggerContainer, StaggerGroup, StaggerItem } from "@/components/ui/stagger";
 import { Baris, TeksKartu } from "@/components/ui/teks-kartu";
 import WifiCard from "@/components/wifi-card";
 import { sudahIsiFeedbackBulanIni } from "@/lib/feedback-rutin";
@@ -64,12 +64,16 @@ export default async function KamarPage() {
   return (
     <main className="px-4 pt-6">
     <StaggerContainer className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
-      <StaggerItem className="lg:col-span-2">
+      <StaggerGroup className="lg:col-span-2">
       <header>
-        <p className="t-overline text-fg-secondary">Kamar {penghuni.no_kamar}</p>
-        <h1 className="t-h1 mt-1">Halo, {penghuni.nama.split(" ")[0]}</h1>
+        <StaggerItem>
+          <p className="t-overline text-fg-secondary">Kamar {penghuni.no_kamar}</p>
+        </StaggerItem>
+        <StaggerItem>
+          <h1 className="t-h1 mt-1">Halo, {penghuni.nama.split(" ")[0]}</h1>
+        </StaggerItem>
       </header>
-      </StaggerItem>
+      </StaggerGroup>
 
       {/* Layar lebar: dua kolom yang tingginya tidak saling mengikat, jadi kartu di bawah
           "Sewa & Fasilitas" naik rapat. Di HP pembungkus ini lenyap (contents) dan urutan
@@ -205,18 +209,26 @@ export default async function KamarPage() {
       {/* Tagihan baru ditampilkan saat mendekati jatuh tempo (7 hari) atau sudah
           lewat. Di luar itu penghuni tidak perlu diingatkan. */}
       {tampilkanTagihan && tagihan && (
-        <StaggerItem className="order-6">
+        <StaggerGroup className="order-6">
         <section aria-labelledby="judul-tagihan">
+          <StaggerItem>
           <h2 id="judul-tagihan" className="t-h3 mb-3 flex items-center gap-2">
             <ReceiptText size={20} className="text-action" aria-hidden />
             Tagihan Sewa
           </h2>
-          <div className="flex flex-col gap-4">
-            <DetailTagihan tagihan={tagihan} />
-            {tagihan.status !== "lunas" && <UploadBukti invoiceSewaId={tagihan.id} />}
-          </div>
+          </StaggerItem>
+          <StaggerGroup className="flex flex-col gap-4">
+            <StaggerItem>
+              <DetailTagihan tagihan={tagihan} />
+            </StaggerItem>
+            {tagihan.status !== "lunas" && (
+              <StaggerItem>
+                <UploadBukti invoiceSewaId={tagihan.id} />
+              </StaggerItem>
+            )}
+          </StaggerGroup>
         </section>
-        </StaggerItem>
+        </StaggerGroup>
       )}
       </div>
 
@@ -242,12 +254,15 @@ export default async function KamarPage() {
       </div>
 
       {riwayat.length > 0 && (
-        <StaggerItem className="order-10 lg:col-span-2">
+        <StaggerGroup className="order-10 lg:col-span-2">
         <section>
+          <StaggerItem>
           <h2 className="t-h3 mb-3">Riwayat Bukti Bayar</h2>
-          <ul className="flex flex-col gap-2">
+          </StaggerItem>
+          <StaggerGroup as="ul" className="flex flex-col gap-2">
             {riwayat.map((b) => (
-              <li
+              <StaggerItem
+                as="li"
                 key={b.id}
                 className="flex items-center justify-between gap-3 rounded-md border border-line bg-raised p-4"
               >
@@ -269,11 +284,11 @@ export default async function KamarPage() {
                 <a href={b.file_url} target="_blank" rel="noreferrer" className="btn-anim t-label text-action">
                   Lihat
                 </a>
-              </li>
+              </StaggerItem>
             ))}
-          </ul>
+          </StaggerGroup>
         </section>
-        </StaggerItem>
+        </StaggerGroup>
       )}
     </StaggerContainer>
     </main>
