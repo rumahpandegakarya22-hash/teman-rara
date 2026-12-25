@@ -90,7 +90,7 @@ export default async function PengaduanPage({
             <li key={item.id_complain}>
               <Link
                 href={`/pengaduan/${item.id_complain}`}
-                className="btn-anim flex items-start gap-3 rounded-lg border border-line bg-raised p-5 elev-1"
+                className="angkat garis-cahaya btn-anim flex items-start gap-3 rounded-lg border border-line bg-raised p-5 elev-1"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Calculator } from "lucide-react";
+import AngkaNaik from "@/components/ui/angka-naik";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 
 type Tarif = {
@@ -127,7 +128,9 @@ export default function KalkulatorSewa({
         )}
         <div className="mt-1 flex items-center justify-between gap-3 border-t border-line pt-2">
           <dt className="t-body font-semibold">Perkiraan total</dt>
-          <dd className="t-h3 tabular-nums">{formatRupiah(grandTotal)}</dd>
+          <dd className="t-h3 tabular-nums">
+            <AngkaNaik nilai={grandTotal} />
+          </dd>
         </div>
       </dl>
     </section>

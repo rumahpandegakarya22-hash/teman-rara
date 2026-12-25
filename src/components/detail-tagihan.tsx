@@ -1,4 +1,5 @@
 import { CalendarClock, CheckCircle2, CircleAlert, CircleDashed, CircleDollarSign } from "lucide-react";
+import AngkaNaik from "@/components/ui/angka-naik";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 
 type Status = "lunas" | "sebagian" | "nunggak" | "belum";
@@ -50,16 +51,21 @@ export default function DetailTagihan({ tagihan }: { tagihan: Tagihan }) {
   }));
 
   return (
-    <section className="rounded-lg border border-line bg-raised p-5 elev-1">
-      <div className="flex items-start justify-between gap-3">
+    <section className="garis-cahaya garis-sekali rounded-lg border border-line bg-raised p-5 elev-1">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="t-overline truncate text-fg-secondary">{tagihan.no_inv}</p>
-          <p className="t-h2 mt-1 tabular-nums">{formatRupiah(tagihan.grand_total ?? 0)}</p>
+          <p className="t-h2 mt-1 tabular-nums">
+            <AngkaNaik nilai={tagihan.grand_total ?? 0} dariNol durasi={0.6} />
+          </p>
         </div>
-        <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 t-label ${kelas}`}>
-          <Icon size={16} aria-hidden />
-          {label}
-        </span>
+        {/* Pembayaran sebagian sengaja tidak diberi label (keputusan Owner). */}
+        {tagihan.status !== "sebagian" && (
+          <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 t-label ${kelas}`}>
+            <Icon size={16} aria-hidden />
+            {label}
+          </span>
+        )}
       </div>
 
       {tagihan.periode_awal && tagihan.periode_akhir && (

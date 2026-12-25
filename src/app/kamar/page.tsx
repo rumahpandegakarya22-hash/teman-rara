@@ -220,7 +220,7 @@ export default async function KamarPage() {
       <StaggerItem className="order-9">
         <Link
           href="/pengajuan/checkout"
-          className="btn-anim flex h-full min-h-12 items-center gap-3 rounded-lg border border-line bg-raised p-5 elev-1"
+          className="angkat garis-cahaya btn-anim flex h-full min-h-12 items-center gap-3 rounded-lg border border-line bg-raised p-5 elev-1"
         >
           <LogOut size={20} className="shrink-0 text-action" aria-hidden />
           <span className="flex-1">
