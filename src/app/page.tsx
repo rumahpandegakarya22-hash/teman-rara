@@ -62,7 +62,7 @@ export default async function PapanInformasiPage() {
           <StaggerItem className="lg:col-span-2">
             <Link
               href="/pendaftaran"
-              className="btn-anim mb-8 flex items-center gap-3 rounded-lg border border-action bg-raised/80 p-5 elev-1"
+              className="angkat garis-cahaya btn-anim mb-8 flex items-center gap-3 rounded-lg border border-action bg-raised/80 p-5 elev-1"
             >
               <UserPlus size={24} className="shrink-0 text-action" aria-hidden />
               <span className="flex-1">
@@ -98,7 +98,7 @@ export default async function PapanInformasiPage() {
                     <Link
                       href={login ? `/pengumuman/${item.id}` : "#"}
                       tabIndex={login ? undefined : -1}
-                      className="btn-anim flex items-start gap-3 rounded-lg border border-line bg-raised/80 p-5 elev-1"
+                      className="angkat garis-cahaya btn-anim flex items-start gap-3 rounded-lg border border-line bg-raised/80 p-5 elev-1"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">

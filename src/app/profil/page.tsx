@@ -81,7 +81,7 @@ export default async function ProfilPage() {
         {/* Kata sandi dan foto profil dikelola Clerk, bukan database kost. */}
         <Link
           href="/profil/akun"
-          className="btn-anim flex min-h-12 items-center gap-3 rounded-lg border border-line bg-raised p-5"
+          className="angkat garis-cahaya btn-anim flex min-h-12 items-center gap-3 rounded-lg border border-line bg-raised p-5"
         >
           <KeyRound size={20} className="shrink-0 text-action" aria-hidden />
           <span className="flex-1">

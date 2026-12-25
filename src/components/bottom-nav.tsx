@@ -12,13 +12,25 @@ const tabs = [
   { href: "/profil", label: "Profil", icon: User },
 ];
 
+/** Latar menu aktif; `layoutId` yang sama membuatnya meluncur antar menu. */
+function Pil({ id, bentuk }: { id: string; bentuk: string }) {
+  return (
+    <motion.span
+      aria-hidden
+      layoutId={id}
+      transition={{ type: "spring", stiffness: 420, damping: 38 }}
+      className={`absolute inset-0 bg-sunken/80 ${bentuk}`}
+    />
+  );
+}
+
 export default function BottomNav() {
   const pathname = usePathname();
 
   return (
     // Dock kaca mengambang — bentuk & material meniru dock Mini Apps Ops, warna
     // pakai token Teman Rara sendiri (--raised/--line lewat kelas bg-raised/border-line).
-    <nav aria-label="Navigasi utama" className="fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-3 safe-bottom lg:hidden">
+    <motion.nav layoutRoot aria-label="Navigasi utama" className="fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-3 safe-bottom lg:hidden">
       <ul className="mx-auto flex w-full max-w-[420px] gap-1 rounded-full border border-line/70 bg-raised/10 p-1.5 shadow-[var(--elev-3)] backdrop-blur-2xl backdrop-saturate-[1.8]">
         {tabs.map(({ href, label, icon: Icon }, i) => {
           const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
@@ -27,15 +39,16 @@ export default function BottomNav() {
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className="group flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-lg py-2 transition-colors duration-150 hover:bg-sunken/60 active:bg-sunken/80"
+                className="group relative flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-full py-2 transition-colors duration-150 hover:bg-sunken/60 active:bg-sunken/80"
               >
+                {active && <Pil id="pil-dock" bentuk="rounded-full" />}
                 {/* Item 2 — dock (micro): ikon terangkat/membesar saat aktif, mengecil saat ditekan. */}
                 {/* Item 3 — delay per posisi (0.05s x index) biar urutan dock terasa beruntun. */}
                 <motion.span
                   animate={{ y: active ? -3 : 0, scale: active ? 1.12 : 1 }}
                   whileTap={{ scale: 0.86 }}
                   transition={{ type: "spring", stiffness: 500, damping: 28, delay: i * 0.05 }}
-                  className="flex"
+                  className="relative flex"
                 >
                   <Icon
                     size={24}
@@ -44,7 +57,7 @@ export default function BottomNav() {
                     aria-hidden
                   />
                 </motion.span>
-                <span className={`t-caption ${active ? "text-action font-semibold" : "text-fg-secondary"}`}>
+                <span className={`relative t-caption ${active ? "text-action font-semibold" : "text-fg-secondary"}`}>
                   {label}
                 </span>
               </Link>
@@ -52,7 +65,7 @@ export default function BottomNav() {
           );
         })}
       </ul>
-    </nav>
+    </motion.nav>
   );
 }
 
@@ -61,7 +74,8 @@ export function SidebarNav() {
   const pathname = usePathname();
 
   return (
-    <nav
+    <motion.nav
+      layoutRoot
       aria-label="Navigasi utama"
       className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-line bg-raised/60 p-4 backdrop-blur-2xl lg:flex"
     >
@@ -77,17 +91,18 @@ export function SidebarNav() {
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-12 items-center gap-3 rounded-lg px-3 transition-colors duration-150 hover:bg-sunken/60 ${
-                  active ? "bg-sunken/80 text-action" : "text-fg-secondary"
+                className={`relative flex min-h-12 items-center gap-3 rounded-lg px-3 transition-colors duration-150 hover:bg-sunken/60 ${
+                  active ? "text-action" : "text-fg-secondary"
                 }`}
               >
-                <Icon size={22} strokeWidth={active ? 2.25 : 1.75} aria-hidden />
-                <span className={`t-body ${active ? "font-semibold" : ""}`}>{label}</span>
+                {active && <Pil id="pil-sidebar" bentuk="rounded-lg" />}
+                <Icon size={22} strokeWidth={active ? 2.25 : 1.75} className="relative" aria-hidden />
+                <span className={`relative t-body ${active ? "font-semibold" : ""}`}>{label}</span>
               </Link>
             </li>
           );
         })}
       </ul>
-    </nav>
+    </motion.nav>
   );
 }

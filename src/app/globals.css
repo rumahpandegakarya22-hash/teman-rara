@@ -236,3 +236,58 @@ body::before {
     animation: none;
   }
 }
+
+/* Kartu: terangkat saat disorot (hanya yang bisa diketuk) dan garis cahaya di tepi. */
+@property --sudut {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.btn-anim.angkat {
+  transition: transform 150ms var(--ease-standard), translate 200ms var(--ease-standard),
+    box-shadow 200ms var(--ease-standard);
+}
+.garis-cahaya {
+  position: relative;
+}
+.garis-cahaya::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(from var(--sudut), transparent 270deg, var(--action) 325deg, transparent);
+  /* Sisakan hanya cincin setebal padding. */
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  pointer-events: none;
+}
+.garis-cahaya:focus-visible::after {
+  opacity: 1;
+  animation: tr-putar 2.4s linear infinite;
+}
+@media (hover: hover) {
+  .angkat:hover {
+    translate: 0 -2px;
+    box-shadow: var(--elev-2);
+  }
+  .garis-cahaya:hover::after {
+    opacity: 1;
+    animation: tr-putar 2.4s linear infinite;
+  }
+}
+/* Tanpa kursor: satu putaran saja. */
+@media (hover: none) {
+  .garis-sekali::after {
+    animation: tr-putar-sekali 2.4s linear 0.6s 1;
+  }
+}
+@keyframes tr-putar {
+  to { --sudut: 360deg; }
+}
+@keyframes tr-putar-sekali {
+  1%, 85% { opacity: 1; }
+  100% { --sudut: 360deg; opacity: 0; }
+}
