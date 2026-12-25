@@ -22,6 +22,8 @@ import {
   trMasukanAnonim,
   feedback,
 } from "@/db/schema";
+import { trRateLimit } from "@/db/schema";
+import { LABEL_KATEGORI } from "@/lib/kategori";
 import { hariIniWIB } from "@/lib/waktu";
 
 let uji: Awaited<ReturnType<typeof buatDbUji>>;
@@ -307,7 +309,10 @@ describe("kirimPengaduan", () => {
 
   it("log gagal simpan anonim tidak memuat parameter query", async () => {
     rahasia();
-    const gagal = vi.spyOn(uji.db, "insert").mockImplementationOnce(() => {
+    const asli = uji.db.insert.bind(uji.db);
+    // Hanya tabel masukan yang digagalkan; penghitung rate limit juga memakai insert.
+    const gagal = vi.spyOn(uji.db, "insert").mockImplementation((tabel) => {
+      if ((tabel as unknown) !== trMasukanAnonim) return asli(tabel);
       const e = new Error("Failed query: insert params: ZZRAHASIA-ID", { cause: new Error("SQLITE_BUSY") });
       e.name = "DrizzleQueryError";
       throw e;
@@ -719,5 +724,24 @@ describe("feedback rutin", () => {
     expect(tercatat).not.toContain("ZZJAWABAN");
     expect(await isiTabel()).toEqual(sebelum);
     expect(await kirimFeedbackRutin({}, f("2"))).toEqual({ sukses: true });
+  });
+});
+
+describe("batas masukan anonim", () => {
+  it("5 per hari per penghuni, dengan kunci yang tidak memuat id penghuni", async () => {
+    const { kirimPengaduan } = await import("@/app/pengaduan/actions");
+    await penghuni("ANON1", 79);
+    const form = () => {
+      const f = new FormData();
+      f.set("jenis", "Saran");
+      f.set("subkategori", LABEL_KATEGORI.Fasilitas);
+      f.set("title", "Saran dapur");
+      f.set("description", "Tolong tambah rak piring di dapur.");
+      return f;
+    };
+    for (let i = 0; i < 5; i++) await jalankan(() => kirimPengaduan({}, form()));
+    expect(((await kirimPengaduan({}, form())) as { error?: string }).error).toMatch(/Batas masukan anonim/);
+    const kunci = (await uji.db.select().from(trRateLimit)).map((r) => r.kunci);
+    expect(kunci.join(" ")).not.toContain("ANON1");
   });
 });

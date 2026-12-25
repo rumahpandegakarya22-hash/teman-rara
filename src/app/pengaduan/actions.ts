@@ -22,8 +22,10 @@ import { simpanGambar, validasiBerkas } from "@/lib/storage";
 import { getPenghuniAktif } from "@/lib/tenant";
 import { hariIniWIB } from "@/lib/waktu";
 import { kirimKePengelola } from "@/lib/push";
+import { cobaPakai } from "@/lib/rate-limit";
 
 const MAKS_FOTO = 3;
+const MAKS_ANONIM_PER_HARI = 5;
 
 const schema = z.object({
   jenis: z.enum(JENIS_MASUKAN),
@@ -80,10 +82,14 @@ export async function kirimPengaduan(
 
   const tanggalKirim = hariIniWIB();
 
-  // Jalur anonim: tidak ada identitas, foto, atau rate limit berkunci penghuni.
+  // Jalur anonim: tidak ada identitas atau foto. Kunci rate limit berupa HMAC, bukan id penghuni.
   if (!beridentitas(jenis, kelompok, subkategori)) {
     if (!anonimSiap()) {
       return { error: "Masukan anonim belum bisa dikirim. Hubungi pengelola." };
+    }
+    const kunci = await kodeSamaran(penghuni.id_penghuni, `batas:${tanggalKirim}`);
+    if (!(await cobaPakai(`anonim:${kunci}`, MAKS_ANONIM_PER_HARI, 86_400)).ok) {
+      return { error: "Batas masukan anonim hari ini sudah tercapai. Coba lagi besok." };
     }
     try {
       const id = `ANM-${crypto.randomUUID()}`;
