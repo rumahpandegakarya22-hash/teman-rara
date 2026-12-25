@@ -10,3 +10,6 @@ ALTER TABLE feedback ADD COLUMN reported_at TEXT;
 -- Void invoice (kost-tiga-dara/db/schema/029): dipetakan di src/db/schema.ts.
 ALTER TABLE invoice_sewa ADD COLUMN void_pada TEXT;
 ALTER TABLE invoice_sewa ADD COLUMN void_alasan TEXT;
+-- Data lahir (Ops 010_data_lahir).
+ALTER TABLE booking ADD COLUMN tempat_lahir TEXT;
+ALTER TABLE booking ADD COLUMN tanggal_lahir TEXT;

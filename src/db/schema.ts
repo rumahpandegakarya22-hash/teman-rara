@@ -167,6 +167,9 @@ export const booking = sqliteTable("booking", {
   alasan_cancel: text("alasan_cancel"),
   sumber_leads: text("sumber_leads"),
   catatan: text("catatan"),
+  // Milik migrasi Ops 010_data_lahir.
+  tempat_lahir: text("tempat_lahir"),
+  tanggal_lahir: text("tanggal_lahir"),
 });
 
 export const KATEGORI_COMPLAIN = [

@@ -132,6 +132,10 @@ const schema = z
     nama_panggilan: z.string().trim().min(1, "Nama panggilan wajib diisi").max(50),
     asal_daerah: z.string().trim().min(2, "Asal daerah wajib diisi").max(100),
     no_hp: hp,
+    tempat_lahir: z.string("Tempat lahir wajib diisi").trim().min(2, "Tempat lahir wajib diisi").max(100),
+    tanggal_lahir: z.iso
+      .date("Tanggal lahir tidak valid")
+      .refine((v) => v >= "1900-01-01" && v <= hariIniWIB(), "Tanggal lahir tidak valid"),
     no_kamar: z.string().trim().min(1, "Nomor kamar wajib dipilih").max(10),
     rencana_masuk: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal rencana masuk tidak valid"),
     pekerjaan: z.enum(["Karyawati", "Mahasiswi"]),
@@ -190,7 +194,7 @@ export async function kirimPendaftaran(
   const identitas = formData.get("scan_identitas");
   const buktiDp = formData.get("scan_bukti_dp");
   if (!(identitas instanceof File) || !(buktiDp instanceof File)) {
-    return { error: "Scan identitas dan bukti pembayaran DP wajib diunggah." };
+    return { error: "Scan KTP dan bukti pembayaran DP wajib diunggah." };
   }
   for (const f of [identitas, buktiDp]) {
     const cek = await validasiBerkas(f);
@@ -228,6 +232,8 @@ export async function kirimPendaftaran(
         kamar_no: Number(d.no_kamar),
         tgl_masuk: d.rencana_masuk,
         status_booking: "Pending",
+        tempat_lahir: d.tempat_lahir,
+        tanggal_lahir: d.tanggal_lahir,
         sumber_leads: "Teman Rara",
         catatan: "Pendaftaran mandiri lewat aplikasi Teman Rara.",
       });
