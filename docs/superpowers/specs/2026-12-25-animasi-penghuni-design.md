@@ -26,3 +26,5 @@ Ditolak: salin komponen referensi (dependency ganda, warna dan versi Tailwind be
 Reduced motion: angka langsung final, pil pindah tanpa luncur, garis cahaya diam.
 
 Revisi: batang progres dibatalkan dan label "Bayar Sebagian" disembunyikan (keputusan Owner).
+
+Tambahan: logo pembuka sekali per sesi (0,8 dtk) dan teks kartu muncul beruntun (TeksKartu/Baris); keduanya dilewati saat reduced motion.

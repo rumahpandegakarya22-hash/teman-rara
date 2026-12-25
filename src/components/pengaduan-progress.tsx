@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ChevronRight, MessageSquareWarning } from "lucide-react";
+import { Baris, TeksKartu } from "@/components/ui/teks-kartu";
 import StatusPengaduan from "@/components/status-pengaduan";
 import { formatTanggal } from "@/lib/format";
 
@@ -19,15 +20,17 @@ export default function PengaduanProgress({
         href={`/pengaduan/${aduan.id_complain}`}
         className="angkat garis-cahaya btn-anim flex items-center gap-3 rounded-lg border border-line bg-raised p-5 elev-1"
       >
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
+        <TeksKartu className="min-w-0 flex-1">
+          <Baris className="flex flex-wrap items-center gap-2">
             <h3 className="t-body truncate font-medium">{aduan.title}</h3>
             <StatusPengaduan status={aduan.status} />
-          </div>
+          </Baris>
           {aduan.reported_at && (
-            <p className="t-caption mt-1 text-fg-secondary">Diajukan {formatTanggal(aduan.reported_at)}</p>
+            <Baris>
+              <p className="t-caption mt-1 text-fg-secondary">Diajukan {formatTanggal(aduan.reported_at)}</p>
+            </Baris>
           )}
-        </div>
+        </TeksKartu>
         <ChevronRight size={20} className="icon-flow shrink-0 text-fg-secondary" aria-hidden />
       </Link>
     </section>

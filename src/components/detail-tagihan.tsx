@@ -1,5 +1,6 @@
 import { CalendarClock, CheckCircle2, CircleAlert, CircleDashed, CircleDollarSign } from "lucide-react";
 import AngkaNaik from "@/components/ui/angka-naik";
+import { Baris as BarisTeks, TeksKartu } from "@/components/ui/teks-kartu";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 
 type Status = "lunas" | "sebagian" | "nunggak" | "belum";
@@ -52,6 +53,8 @@ export default function DetailTagihan({ tagihan }: { tagihan: Tagihan }) {
 
   return (
     <section className="garis-cahaya garis-sekali rounded-lg border border-line bg-raised p-5 elev-1">
+      <TeksKartu>
+      <BarisTeks>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="t-overline truncate text-fg-secondary">{tagihan.no_inv}</p>
@@ -67,13 +70,17 @@ export default function DetailTagihan({ tagihan }: { tagihan: Tagihan }) {
           </span>
         )}
       </div>
+      </BarisTeks>
 
+      <BarisTeks>
       {tagihan.periode_awal && tagihan.periode_akhir && (
         <p className="t-caption mt-2 text-fg-secondary">
           Periode {formatTanggal(tagihan.periode_awal)} sampai {formatTanggal(tagihan.periode_akhir)}
         </p>
       )}
+      </BarisTeks>
 
+      <BarisTeks>
       <div className="mt-4 flex flex-col gap-2 border-t border-line pt-4">
         <Baris
           label={`Sewa ${bulan} bulan${tagihan.harga_sewa ? ` (${formatRupiah(tagihan.harga_sewa)}/bln)` : ""}`}
@@ -133,6 +140,8 @@ export default function DetailTagihan({ tagihan }: { tagihan: Tagihan }) {
           </p>
         )}
       </div>
+      </BarisTeks>
+      </TeksKartu>
     </section>
   );
 }

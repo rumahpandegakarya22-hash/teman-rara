@@ -8,6 +8,7 @@ import RiwayatPembayaranSoon from "@/components/riwayat-pembayaran-soon";
 import SewaBerakhir from "@/components/sewa-berakhir";
 import UploadBukti from "@/components/upload-bukti";
 import { StaggerContainer, StaggerItem } from "@/components/ui/stagger";
+import { Baris, TeksKartu } from "@/components/ui/teks-kartu";
 import WifiCard from "@/components/wifi-card";
 import { sudahIsiFeedbackBulanIni } from "@/lib/feedback-rutin";
 import { formatRupiah, formatTanggal } from "@/lib/format";
@@ -76,11 +77,15 @@ export default async function KamarPage() {
       <div className={`contents lg:flex lg:flex-col lg:gap-6 ${rataBawah ? RATA_BAWAH : ""}`}>
       <StaggerItem className="order-1">
       <section className="rounded-lg border border-line bg-raised p-5 elev-1">
+        <TeksKartu>
+        <Baris>
         <h2 className="t-h3 mb-4 flex items-center gap-2">
           <BedDouble size={20} className="text-action" aria-hidden />
           Sewa & Fasilitas
         </h2>
+        </Baris>
 
+        <Baris>
         {/* Nominal align-right, label di atasnya. */}
         <div className="flex flex-col gap-3">
           <div className="flex items-end justify-between gap-3">
@@ -106,7 +111,9 @@ export default async function KamarPage() {
             </div>
           )}
         </div>
+        </Baris>
 
+        <Baris>
         {fasilitas.length > 0 && (
           <div className="mt-4 border-t border-line pt-4">
             <p className="t-label mb-3">Fasilitas</p>
@@ -121,6 +128,8 @@ export default async function KamarPage() {
             </ul>
           </div>
         )}
+        </Baris>
+        </TeksKartu>
       </section>
       </StaggerItem>
 
@@ -223,10 +232,10 @@ export default async function KamarPage() {
           className="angkat garis-cahaya btn-anim flex h-full min-h-12 items-center gap-3 rounded-lg border border-line bg-raised p-5 elev-1"
         >
           <LogOut size={20} className="shrink-0 text-action" aria-hidden />
-          <span className="flex-1">
-            <span className="t-h3 block">Pengajuan Checkout</span>
-            <span className="t-caption text-fg-secondary">Ajukan rencana keluar dari kost</span>
-          </span>
+          <TeksKartu className="flex-1">
+            <Baris className="t-h3">Pengajuan Checkout</Baris>
+            <Baris className="t-caption text-fg-secondary">Ajukan rencana keluar dari kost</Baris>
+          </TeksKartu>
           <ChevronRight size={20} className="icon-flow shrink-0 text-fg-secondary" aria-hidden />
         </Link>
       </StaggerItem>

@@ -42,10 +42,18 @@ const clerkVariables = {
   fontFamily: "var(--font-poppins)",
 };
 
+// Dijalankan sebelum layar digambar: logo pembuka hanya sekali per sesi.
+const SKRIP_SPLASH = `try{sessionStorage.getItem("tr-splash")?document.documentElement.classList.add("tanpa-splash"):sessionStorage.setItem("tr-splash","1")}catch(e){}`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id">
+    <html lang="id" suppressHydrationWarning>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: SKRIP_SPLASH }} />
+        <div className="splash" aria-hidden>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/icons/icon-512.png" alt="" width={96} height={96} />
+        </div>
         <ClerkProvider localization={idID} appearance={{ variables: clerkVariables }}>
           <MotionProvider>
             <ServiceWorkerRegistrar />
