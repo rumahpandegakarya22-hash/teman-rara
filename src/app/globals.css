@@ -318,6 +318,7 @@ body::before {
   .splash {
     display: none;
   }
+  .urut,
   .baris-teks {
     opacity: 1 !important;
     transform: none !important;

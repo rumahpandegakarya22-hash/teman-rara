@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown, ExternalLink, FileText, Loader2 } from "lucide-react";
+import { grupVariants, itemVariants } from "@/components/ui/stagger";
 
 type Dokumen = { nama: string; judul: string };
 
@@ -68,7 +69,7 @@ export default function AkordionDokumen({
   };
 
   return (
-    <motion.div layout className="flex flex-col gap-3">
+    <motion.div layout variants={grupVariants} className="flex flex-col gap-3">
       {dokumen.map((d) => {
         const buka = terbuka.has(d.nama);
         const st = status[d.nama] ?? "idle";
@@ -77,8 +78,9 @@ export default function AkordionDokumen({
         return (
           <motion.div
             layout
+            variants={itemVariants}
             key={d.nama}
-            className="overflow-hidden rounded-lg border border-line bg-raised/60 backdrop-blur-2xl elev-1"
+            className="urut overflow-hidden rounded-lg border border-line bg-raised/60 backdrop-blur-2xl elev-1"
           >
             <button
               type="button"

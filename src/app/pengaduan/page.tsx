@@ -6,7 +6,7 @@ import SewaBerakhir from "@/components/sewa-berakhir";
 import StatusPengaduan from "@/components/status-pengaduan";
 import TombolBatalPengaduan from "@/components/tombol-batal-pengaduan";
 import { batalkanMasukanAnonim } from "@/app/pengaduan/actions";
-import { StaggerContainer, StaggerItem } from "@/components/ui/stagger";
+import { StaggerContainer, StaggerGroup, StaggerItem } from "@/components/ui/stagger";
 import { Baris, TeksKartu } from "@/components/ui/teks-kartu";
 import { formatBulan, formatTanggal } from "@/lib/format";
 import { wajibMasuk } from "@/lib/guard";
@@ -85,10 +85,9 @@ export default async function PengaduanPage({
         </div>
         </StaggerItem>
       ) : daftar.length > 0 && (
-        <StaggerItem>
-        <ul className="flex flex-col gap-3">
+        <StaggerGroup as="ul" className="flex flex-col gap-3">
           {daftar.map((item) => (
-            <li key={item.id_complain}>
+            <StaggerItem as="li" key={item.id_complain}>
               <Link
                 href={`/pengaduan/${item.id_complain}`}
                 className="angkat garis-cahaya btn-anim flex items-start gap-3 rounded-lg border border-line bg-raised p-5 elev-1"
@@ -111,19 +110,20 @@ export default async function PengaduanPage({
                 </TeksKartu>
                 <ChevronRight size={20} className="icon-flow mt-1 shrink-0 text-fg-secondary" aria-hidden />
               </Link>
-            </li>
+            </StaggerItem>
           ))}
-        </ul>
-        </StaggerItem>
+        </StaggerGroup>
       )}
 
       {anonim.length > 0 && (
-        <StaggerItem>
+        <StaggerGroup>
         <section>
+          <StaggerItem>
           <h2 className="t-h3 mb-3">Masukan Anonim</h2>
-          <ul className="flex flex-col gap-3">
+          </StaggerItem>
+          <StaggerGroup as="ul" className="flex flex-col gap-3">
             {anonim.map((m) => (
-              <li key={m.id} className="rounded-lg border border-line bg-raised p-5 elev-1">
+              <StaggerItem as="li" key={m.id} className="rounded-lg border border-line bg-raised p-5 elev-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="t-overline text-fg-secondary">Anonim · {m.jenis}</span>
                   <span className="t-overline min-w-0 break-words text-fg-secondary">· {teksKategori(m)}</span>
@@ -154,22 +154,24 @@ export default async function PengaduanPage({
                     <TombolBatalPengaduan id={m.id} aksi={batalkanMasukanAnonim} namaField="id" polos />
                   </div>
                 )}
-              </li>
+              </StaggerItem>
             ))}
-          </ul>
+          </StaggerGroup>
         </section>
-        </StaggerItem>
+        </StaggerGroup>
       )}
 
       {masukan.length > 0 && (
-        <StaggerItem>
+        <StaggerGroup>
         <section className="mb-24 lg:mb-0">
+          <StaggerItem>
           <h2 className="t-h3 mb-3">Saran &amp; Kritik</h2>
+          </StaggerItem>
           {/* Tidak bisa diklik: berbeda dari pengaduan, masukan tidak punya alur
               penanganan untuk dipantau — isinya sudah seluruhnya di kartu ini. */}
-          <ul className="flex flex-col gap-3">
+          <StaggerGroup as="ul" className="flex flex-col gap-3">
             {masukan.map((m) => (
-              <li key={m.id} className="rounded-lg border border-line bg-raised p-5 elev-1">
+              <StaggerItem as="li" key={m.id} className="rounded-lg border border-line bg-raised p-5 elev-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="t-overline text-fg-secondary">{m.jenis}</span>
                   <span className="t-overline text-fg-secondary">· {LABEL_KATEGORI[m.category]}</span>
@@ -184,11 +186,11 @@ export default async function PengaduanPage({
                     </Baris>
                   )}
                 </TeksKartu>
-              </li>
+              </StaggerItem>
             ))}
-          </ul>
+          </StaggerGroup>
         </section>
-        </StaggerItem>
+        </StaggerGroup>
       )}
     </StaggerContainer>
     </main>
