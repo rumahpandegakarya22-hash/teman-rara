@@ -291,3 +291,35 @@ body::before {
   1%, 85% { opacity: 1; }
   100% { --sudut: 360deg; opacity: 0; }
 }
+
+/* Logo pembuka: memudar sendiri tanpa menunggu JavaScript. */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  animation: tr-splash-hilang 0.3s ease 0.8s forwards;
+}
+.splash img {
+  animation: tr-splash-logo 0.5s var(--ease-standard) both;
+}
+.tanpa-splash .splash {
+  display: none;
+}
+@keyframes tr-splash-logo {
+  from { opacity: 0; transform: scale(0.85); }
+}
+@keyframes tr-splash-hilang {
+  to { opacity: 0; visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash {
+    display: none;
+  }
+  .baris-teks {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

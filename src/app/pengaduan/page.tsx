@@ -7,6 +7,7 @@ import StatusPengaduan from "@/components/status-pengaduan";
 import TombolBatalPengaduan from "@/components/tombol-batal-pengaduan";
 import { batalkanMasukanAnonim } from "@/app/pengaduan/actions";
 import { StaggerContainer, StaggerItem } from "@/components/ui/stagger";
+import { Baris, TeksKartu } from "@/components/ui/teks-kartu";
 import { formatBulan, formatTanggal } from "@/lib/format";
 import { wajibMasuk } from "@/lib/guard";
 import { LABEL_KATEGORI, normalisasiStatus, STATUS_BISA_BATAL, teksKategori } from "@/lib/kategori";
@@ -92,18 +93,22 @@ export default async function PengaduanPage({
                 href={`/pengaduan/${item.id_complain}`}
                 className="angkat garis-cahaya btn-anim flex items-start gap-3 rounded-lg border border-line bg-raised p-5 elev-1"
               >
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
+                <TeksKartu className="min-w-0 flex-1">
+                  <Baris className="flex flex-wrap items-center gap-2">
                     <span className="t-overline min-w-0 break-words text-fg-secondary">
                       {teksKategori(item)}
                     </span>
                     <StatusPengaduan status={item.status} />
-                  </div>
-                  <h2 className="t-h3 mt-1 truncate">{item.title}</h2>
+                  </Baris>
+                  <Baris>
+                    <h2 className="t-h3 mt-1 truncate">{item.title}</h2>
+                  </Baris>
                   {item.reported_at && (
-                    <p className="t-caption mt-1 text-fg-secondary">{formatTanggal(item.reported_at)}</p>
+                    <Baris>
+                      <p className="t-caption mt-1 text-fg-secondary">{formatTanggal(item.reported_at)}</p>
+                    </Baris>
                   )}
-                </div>
+                </TeksKartu>
                 <ChevronRight size={20} className="icon-flow mt-1 shrink-0 text-fg-secondary" aria-hidden />
               </Link>
             </li>
@@ -124,9 +129,17 @@ export default async function PengaduanPage({
                   <span className="t-overline min-w-0 break-words text-fg-secondary">· {teksKategori(m)}</span>
                   <StatusPengaduan status={m.status} />
                 </div>
-                <h3 className="t-h3 mt-1 break-words">{m.judul}</h3>
-                <p className="t-body mt-1 whitespace-pre-line break-words">{m.isi}</p>
-                <p className="t-caption mt-1 text-fg-secondary">{formatBulan(m.periode)}</p>
+                <TeksKartu>
+                  <Baris>
+                    <h3 className="t-h3 mt-1 break-words">{m.judul}</h3>
+                  </Baris>
+                  <Baris>
+                    <p className="t-body mt-1 whitespace-pre-line break-words">{m.isi}</p>
+                  </Baris>
+                  <Baris>
+                    <p className="t-caption mt-1 text-fg-secondary">{formatBulan(m.periode)}</p>
+                  </Baris>
+                </TeksKartu>
                 {m.response_note && (
                   <div className="mt-3 border-t border-line pt-3">
                     <h4 className="t-label">Tanggapan Pengelola</h4>
@@ -161,10 +174,16 @@ export default async function PengaduanPage({
                   <span className="t-overline text-fg-secondary">{m.jenis}</span>
                   <span className="t-overline text-fg-secondary">· {LABEL_KATEGORI[m.category]}</span>
                 </div>
-                <p className="t-body mt-1 whitespace-pre-line">{m.isi}</p>
-                {m.tanggal && (
-                  <p className="t-caption mt-1 text-fg-secondary">{formatTanggal(m.tanggal)}</p>
-                )}
+                <TeksKartu>
+                  <Baris>
+                    <p className="t-body mt-1 whitespace-pre-line">{m.isi}</p>
+                  </Baris>
+                  {m.tanggal && (
+                    <Baris>
+                      <p className="t-caption mt-1 text-fg-secondary">{formatTanggal(m.tanggal)}</p>
+                    </Baris>
+                  )}
+                </TeksKartu>
               </li>
             ))}
           </ul>

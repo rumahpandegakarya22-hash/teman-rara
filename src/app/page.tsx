@@ -9,6 +9,7 @@ import AkordionDokumen from "@/components/akordion-dokumen";
 import PengaduanProgress from "@/components/pengaduan-progress";
 import { FlowLink } from "@/components/ui/flow-button";
 import { StaggerContainer, StaggerItem } from "@/components/ui/stagger";
+import { Baris, TeksKartu } from "@/components/ui/teks-kartu";
 import UpdateWatcher from "@/components/update-watcher";
 import { getPengumuman } from "@/lib/board";
 import { DOKUMEN_INTERNAL, DOKUMEN_UMUM } from "@/lib/dokumen";
@@ -65,12 +66,12 @@ export default async function PapanInformasiPage() {
               className="angkat garis-cahaya btn-anim mb-8 flex items-center gap-3 rounded-lg border border-action bg-raised/80 p-5 elev-1"
             >
               <UserPlus size={24} className="shrink-0 text-action" aria-hidden />
-              <span className="flex-1">
-                <span className="t-h3 block">Daftar Jadi Penghuni</span>
-                <span className="t-caption text-fg-secondary">
+              <TeksKartu className="flex-1">
+                <Baris className="t-h3">Daftar Jadi Penghuni</Baris>
+                <Baris className="t-caption text-fg-secondary">
                   Isi formulir pendaftaran, tanpa perlu membuat akun
-                </span>
-              </span>
+                </Baris>
+              </TeksKartu>
               <ChevronRight size={20} className="icon-flow shrink-0 text-fg-secondary" aria-hidden />
             </Link>
           </StaggerItem>
@@ -100,15 +101,19 @@ export default async function PapanInformasiPage() {
                       tabIndex={login ? undefined : -1}
                       className="angkat garis-cahaya btn-anim flex items-start gap-3 rounded-lg border border-line bg-raised/80 p-5 elev-1"
                     >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
+                      <TeksKartu className="min-w-0 flex-1">
+                        <Baris className="flex flex-wrap items-center gap-2">
                           <h3 className="t-h3">{item.title}</h3>
                           {isBaru(item.published_at) && <BadgeBaru />}
-                        </div>
+                        </Baris>
                         {/* Textbox pengumuman opacity 80%. */}
-                        <p className="t-body-sm mt-1 text-fg-secondary opacity-80">{cuplikan(item.content)}</p>
-                        <p className="t-caption mt-2 text-fg-secondary">{formatTanggal(item.published_at)}</p>
-                      </div>
+                        <Baris>
+                          <p className="t-body-sm mt-1 text-fg-secondary opacity-80">{cuplikan(item.content)}</p>
+                        </Baris>
+                        <Baris>
+                          <p className="t-caption mt-2 text-fg-secondary">{formatTanggal(item.published_at)}</p>
+                        </Baris>
+                      </TeksKartu>
                       <ChevronRight size={20} className="icon-flow mt-1 shrink-0 text-fg-secondary" aria-hidden />
                     </Link>
                   </li>
