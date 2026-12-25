@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPengumumanById } from "@/lib/board";
+import { cocokSecret } from "@/lib/cron-auth";
 import { db } from "@/db";
 import { trInformationBoard } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -27,7 +28,7 @@ const schema = z.object({ id: z.uuid() });
 
 export async function POST(request: Request) {
   const rahasia = process.env.OPS_SHARED_SECRET;
-  if (!rahasia || request.headers.get("authorization") !== `Bearer ${rahasia}`) {
+  if (!rahasia || !cocokSecret(request.headers.get("authorization"), `Bearer ${rahasia}`)) {
     return NextResponse.json({ error: "Tidak diizinkan" }, { status: 401 });
   }
 
