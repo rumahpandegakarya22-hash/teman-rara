@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useClerk } from "@clerk/nextjs";
 import { LogOut } from "lucide-react";
+import { lepasPerangkat } from "@/lib/push-klien";
 
 export default function TombolKeluar() {
   const { signOut } = useClerk();
@@ -41,8 +42,9 @@ export default function TombolKeluar() {
                 Batal
               </button>
               <button
-                onClick={() => {
+                onClick={async () => {
                   setProses(true);
+                  await lepasPerangkat();
                   signOut({ redirectUrl: "/" });
                 }}
                 disabled={proses}

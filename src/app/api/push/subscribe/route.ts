@@ -1,3 +1,4 @@
+import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
@@ -43,5 +44,29 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true }, { status: 201 });
   } catch {
     return NextResponse.json({ error: "Gagal menyimpan langganan" }, { status: 500 });
+  }
+}
+
+/** Dipanggil saat keluar akun: perangkat ini berhenti menerima notifikasi penghuni tersebut. */
+export async function DELETE(request: Request) {
+  const parsed = z.object({ endpoint: z.url().max(1000) }).safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Data langganan tidak valid" }, { status: 400 });
+
+  try {
+    const penghuni = await getPenghuniAktif();
+    if (!penghuni) return NextResponse.json({ error: "Tidak diizinkan" }, { status: 401 });
+
+    await db
+      .update(trPushSubscription)
+      .set({ deleted_at: new Date().toISOString() })
+      .where(
+        and(
+          eq(trPushSubscription.endpoint, parsed.data.endpoint),
+          eq(trPushSubscription.id_penghuni, penghuni.id_penghuni),
+        ),
+      );
+    return NextResponse.json({ ok: true });
+  } catch {
+    return NextResponse.json({ error: "Gagal melepas notifikasi" }, { status: 500 });
   }
 }

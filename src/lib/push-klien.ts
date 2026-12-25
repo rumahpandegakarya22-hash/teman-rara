@@ -57,6 +57,25 @@ export async function daftarkanPerangkat(): Promise<"granted" | "denied" | "defa
   }
 }
 
+/** Sebelum keluar akun: lepas langganan di server dan di peramban. Kegagalan tidak boleh menahan proses keluar. */
+export async function lepasPerangkat(): Promise<void> {
+  try {
+    if (!("serviceWorker" in navigator)) return;
+    const reg = await siapSW(2000);
+    const sub = await reg?.pushManager?.getSubscription();
+    if (!sub) return;
+    await fetch("/api/push/subscribe", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ endpoint: sub.endpoint }),
+      signal: AbortSignal.timeout(5000),
+    }).catch(() => null);
+    await sub.unsubscribe();
+  } catch (e) {
+    console.error("[push] gagal melepas perangkat", e);
+  }
+}
+
 type DepSinkron = {
   storage?: Pick<Storage, "getItem" | "setItem">;
   ambilLangganan?: () => Promise<{ toJSON(): unknown } | null>;

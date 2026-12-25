@@ -1,6 +1,6 @@
-// v2: v1 ikut menyimpan halaman privat (/kamar dst). Activate menghapus cache lama.
-const CACHE = "teman-rara-v2";
-const SHELL = ["/", "/manifest.webmanifest", "/offline.html"];
+// v3: versi lama menyimpan halaman (v1: /kamar dst, v2: beranda berisi data penghuni). Activate menghapusnya.
+const CACHE = "teman-rara-v3";
+const SHELL = ["/manifest.webmanifest", "/offline.html"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -15,29 +15,14 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// Navigasi: hanya beranda publik ("/") yang boleh disimpan untuk offline. Halaman
-// lain berisi data penghuni (WiFi, tagihan) dan tidak boleh tertinggal di perangkat.
+// Navigasi tidak pernah disimpan: halaman (termasuk beranda saat login) berisi data
+// penghuni dan tidak boleh tertinggal di perangkat.
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
 
   if (request.mode === "navigate") {
-    const publik = new URL(request.url).pathname === "/";
-    event.respondWith(
-      fetch(request)
-        .then((res) => {
-          if (publik) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(request, copy));
-          }
-          return res;
-        })
-        .catch(() =>
-          (publik ? caches.match(request) : Promise.resolve(undefined)).then(
-            (hit) => hit || caches.match("/offline.html"),
-          ),
-        ),
-    );
+    event.respondWith(fetch(request).catch(() => caches.match("/offline.html")));
     return;
   }
 

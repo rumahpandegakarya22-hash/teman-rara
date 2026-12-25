@@ -79,3 +79,23 @@ describe("POST /api/push/subscribe", () => {
     expect((await daftar({ endpoint: ENDPOINT })).status).toBe(400);
   });
 });
+
+describe("DELETE /api/push/subscribe", () => {
+  async function lepas() {
+    const { DELETE } = await import("@/app/api/push/subscribe/route");
+    return DELETE(new Request("http://x", { method: "DELETE", body: JSON.stringify({ endpoint: ENDPOINT }) }));
+  }
+
+  it("hanya pemilik yang bisa melepas perangkatnya", async () => {
+    getPenghuniAktif.mockResolvedValue({ id_penghuni: "A" });
+    await daftar();
+    getPenghuniAktif.mockResolvedValue(null);
+    expect((await lepas()).status).toBe(401);
+    getPenghuniAktif.mockResolvedValue({ id_penghuni: "B" });
+    await lepas();
+    expect((await baris()).deleted_at).toBeNull();
+    getPenghuniAktif.mockResolvedValue({ id_penghuni: "A" });
+    expect((await lepas()).status).toBe(200);
+    expect((await baris()).deleted_at).not.toBeNull();
+  });
+});

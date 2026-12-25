@@ -73,26 +73,26 @@ describe("service worker", () => {
     expect(sw.puts).toEqual([]);
   });
 
-  it("menyimpan beranda publik ke cache saat online", async () => {
+  it("tidak menyimpan beranda, karena saat login isinya data penghuni", async () => {
     const sw = muatSw({ online: true });
     await navigasi(sw.handlers, "http://x/");
-    expect(sw.puts).toEqual(["http://x/"]);
+    expect(sw.puts).toEqual([]);
   });
 
   it("offline: halaman privat tidak dilayani dari cache, jatuh ke offline.html", async () => {
     const sw = muatSw({
       online: false,
-      cacheAwal: { "teman-rara-v2": ["http://x/kamar", "/offline.html"] },
+      cacheAwal: { "teman-rara-v3": ["http://x/kamar", "/offline.html"] },
     });
     const res = await navigasi(sw.handlers, "http://x/kamar");
     expect(await res.text()).toBe("cache:/offline.html");
   });
 
-  it("activate menghapus cache versi lama (v1 yang berisi halaman privat)", async () => {
-    const sw = muatSw({ online: true, cacheAwal: { "teman-rara-v1": ["http://x/kamar"], "teman-rara-v2": [] } });
+  it("activate menghapus cache versi lama (yang berisi halaman privat)", async () => {
+    const sw = muatSw({ online: true, cacheAwal: { "teman-rara-v2": ["http://x/"], "teman-rara-v3": [] } });
     let selesai: Promise<unknown> | undefined;
     sw.handlers.activate({ waitUntil: (p: Promise<unknown>) => (selesai = p) });
     await selesai;
-    expect([...sw.toko.keys()]).toEqual(["teman-rara-v2"]);
+    expect([...sw.toko.keys()]).toEqual(["teman-rara-v3"]);
   });
 });
