@@ -1,6 +1,6 @@
 import "server-only";
 import { buildPushPayload } from "@block65/webcrypto-web-push";
-import { and, inArray, isNull } from "drizzle-orm";
+import { and, inArray, isNotNull, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { escapeHtml, kirimTelegram } from "@/lib/telegram";
 import { trPushSubscription } from "@/db/schema";
@@ -64,14 +64,14 @@ export async function kirimKePenghuniBanyak(pesan: { id_penghuni: string; isi: I
   return { terkirim };
 }
 
-/** Kirim ke semua langganan aktif. Dipakai untuk pengumuman papan informasi. */
+/** Kirim ke semua langganan aktif milik penghuni. Dipakai untuk pengumuman papan informasi. */
 export async function kirimKeSemua(isi: IsiNotifikasi) {
   if (!siap) return { terkirim: 0, kedaluwarsa: 0, gagal: 0 };
 
   const langganan = await db
     .select(kolomLangganan)
     .from(trPushSubscription)
-    .where(isNull(trPushSubscription.deleted_at));
+    .where(and(isNotNull(trPushSubscription.id_penghuni), isNull(trPushSubscription.deleted_at)));
 
   return kirimTerbagi(langganan.map((l) => ({ langganan: l, isi })));
 }

@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { Bell, Check } from "lucide-react";
-import { daftarkanPerangkat } from "@/lib/push-klien";
+import { bacaKeadaanPerangkat, daftarkanPerangkat, sinkronkanLangganan } from "@/lib/push-klien";
 
 type Status = "unsupported" | "default" | "granted" | "denied" | "loading";
 
-export default function NotificationOptIn() {
+export default function NotificationOptIn({ penghuniId }: { penghuniId: string }) {
   const [status, setStatus] = useState<Status>("loading");
 
   // Izin notifikasi hanya bisa dibaca di browser, jadi harus setelah mount (bukan saat render server).
@@ -17,7 +17,11 @@ export default function NotificationOptIn() {
       return;
     }
     setStatus(Notification.permission as Status);
-  }, []);
+    // Izin sudah ada: tautkan perangkat ini ke penghuni (langganan dilepas saat keluar akun).
+    if (Notification.permission === "granted") {
+      void bacaKeadaanPerangkat().then((k) => (k.adaLangganan ? sinkronkanLangganan(penghuniId) : daftarkanPerangkat()));
+    }
+  }, [penghuniId]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   if (status === "unsupported" || status === "loading" || status === "granted") return null;

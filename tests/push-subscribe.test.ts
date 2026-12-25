@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { buatDbUji } from "./helpers/db-uji";
-import { occupancyHistory, trPushSubscription } from "@/db/schema";
+import { occupancyHistory, trPushSubscription, trRateLimit } from "@/db/schema";
 
 let uji: Awaited<ReturnType<typeof buatDbUji>>;
 vi.mock("@/db", async () => {
@@ -31,6 +31,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   getPenghuniAktif.mockReset();
   await uji.db.delete(trPushSubscription);
+  await uji.db.delete(trRateLimit);
 });
 
 describe("POST /api/push/subscribe", () => {
@@ -40,11 +41,11 @@ describe("POST /api/push/subscribe", () => {
     expect((await baris()).id_penghuni).toBe("A");
   });
 
-  it("pendaftaran ulang tanpa sesi tidak melepas tautan ke penghuni", async () => {
+  it("tanpa sesi penghuni tidak bisa mengubah tautan ke penghuni", async () => {
     getPenghuniAktif.mockResolvedValue({ id_penghuni: "A" });
     await daftar();
     getPenghuniAktif.mockResolvedValue(null);
-    expect((await daftar()).status).toBe(201);
+    expect((await daftar()).status).toBe(401);
     expect((await baris()).id_penghuni).toBe("A");
   });
 
@@ -59,10 +60,17 @@ describe("POST /api/push/subscribe", () => {
     expect(b.deleted_at).toBeNull();
   });
 
-  it("perangkat baru dari tamu disimpan tanpa penghuni", async () => {
+  it("menolak tamu tanpa menyimpan apa pun", async () => {
     getPenghuniAktif.mockResolvedValue(null);
-    expect((await daftar()).status).toBe(201);
-    expect((await baris()).id_penghuni).toBeNull();
+    expect((await daftar()).status).toBe(401);
+    expect(await baris()).toBeUndefined();
+  });
+
+  it("membatasi 20 pendaftaran perangkat per jam per penghuni", async () => {
+    getPenghuniAktif.mockResolvedValue({ id_penghuni: "B" });
+    await uji.db.delete(trRateLimit);
+    for (let i = 0; i < 20; i++) expect((await daftar()).status).toBe(201);
+    expect((await daftar()).status).toBe(429);
   });
 
   it("menolak body yang tidak valid", async () => {

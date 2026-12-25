@@ -153,15 +153,15 @@ describe("kirimTerbagi", () => {
 });
 
 describe("pengirim ke penghuni", () => {
-  it("kirimKeSemua mengirim ke semua langganan aktif dan melewati yang sudah dihapus", async () => {
+  it("kirimKeSemua hanya ke langganan penghuni yang aktif, bukan tamu atau yang dihapus", async () => {
     await penghuni(`A${nomor}`);
     await langganan(`A${nomor}`, "https://push.example/a1");
     await langganan(null, "https://push.example/a2");
     await langganan(`A${nomor}`, "https://push.example/a3", "2026-12-01T00:00:00Z");
     const hasil = await push.kirimKeSemua(isi);
     const tujuan = pushFetch.mock.calls.map(([url]) => url).sort();
-    expect(tujuan).toEqual(["https://push.example/a1", "https://push.example/a2"]);
-    expect(hasil.terkirim).toBe(2);
+    expect(tujuan).toEqual(["https://push.example/a1"]);
+    expect(hasil.terkirim).toBe(1);
   });
 
   it("kirimKePenghuni tetap mengirim walau preferensi push dimatikan", async () => {

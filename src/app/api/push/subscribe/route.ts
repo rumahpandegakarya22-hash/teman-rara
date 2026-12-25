@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { trPushSubscription } from "@/db/schema";
+import { cobaPakai } from "@/lib/rate-limit";
 import { getPenghuniAktif } from "@/lib/tenant";
 
 export const dynamic = "force-dynamic";
@@ -20,9 +20,12 @@ export async function POST(request: Request) {
 
   const { endpoint, keys } = parsed.data;
   try {
-    // Tautkan ke penghuni bila sudah masuk, supaya notifikasi personal bisa dikirim.
     const penghuni = await getPenghuniAktif();
-    const idPenghuni = penghuni?.id_penghuni ?? null;
+    if (!penghuni) return NextResponse.json({ error: "Tidak diizinkan" }, { status: 401 });
+    const idPenghuni = penghuni.id_penghuni;
+    if (!(await cobaPakai(`push-sub:${idPenghuni}`, 20, 3600)).ok) {
+      return NextResponse.json({ error: "Terlalu banyak permintaan" }, { status: 429 });
+    }
 
     await db
       .insert(trPushSubscription)
@@ -32,8 +35,7 @@ export async function POST(request: Request) {
         set: {
           p256dh: keys.p256dh,
           auth: keys.auth,
-          // Tamu (tanpa sesi) tidak boleh melepas tautan yang sudah ada.
-          id_penghuni: idPenghuni ?? sql`${trPushSubscription.id_penghuni}`,
+          id_penghuni: idPenghuni,
           deleted_at: null,
           updated_at: new Date().toISOString(),
         },

@@ -34,7 +34,7 @@ export default async function PapanInformasiPage() {
         <StaggerItem className="lg:col-span-2">
           <AuthHeader />
         </StaggerItem>
-        <UpdateWatcher />
+        {login && <UpdateWatcher />}
 
         <StaggerGroup className="lg:col-span-2">
           <header className="mb-8">
@@ -54,9 +54,11 @@ export default async function PapanInformasiPage() {
           </header>
         </StaggerGroup>
 
-        <StaggerItem className="lg:col-span-2">
-          <NotificationOptIn />
-        </StaggerItem>
+        {login && (
+          <StaggerItem className="lg:col-span-2">
+            <NotificationOptIn penghuniId={sesi.penghuni.id_penghuni} />
+          </StaggerItem>
+        )}
 
         {login && aduanTerakhir && (
           <StaggerItem className="lg:col-span-2">
