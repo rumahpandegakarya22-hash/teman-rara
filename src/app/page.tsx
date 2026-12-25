@@ -20,9 +20,11 @@ import { getSesiPenghuni } from "@/lib/tenant";
 export const dynamic = "force-dynamic";
 
 export default async function PapanInformasiPage() {
-  const [pengumuman, sesi] = await Promise.all([getPengumuman(), getSesiPenghuni()]);
+  const sesi = await getSesiPenghuni();
 
   const login = sesi.status === "aktif";
+  // Tidak dikirim ke browser sama sekali kalau bukan penghuni.
+  const pengumuman = login ? await getPengumuman() : [];
   const [aduanTerakhir] = login ? await getDaftarPengaduan(sesi.penghuni.id_penghuni, 1) : [];
 
   return (
@@ -94,7 +96,21 @@ export default async function PapanInformasiPage() {
           </h2>
           </StaggerItem>
 
-          {pengumuman.length === 0 ? (
+          {!login ? (
+            <StaggerItem>
+              <div className="flex flex-col items-center gap-4 rounded-lg border border-line bg-raised/80 p-6 text-center elev-1">
+                <p className="t-body-sm text-fg-secondary">Pengumuman hanya untuk penghuni Kost Tiga Dara.</p>
+                <FlowLink
+                  href={sesi.status === "belum_klaim" ? "/onboarding" : "/masuk"}
+                  arrows="right"
+                  className="btn-anim inline-flex min-h-12 items-center gap-2 rounded-md bg-action px-6 t-label text-on-action elev-2 active:bg-action-pressed"
+                >
+                  <LogIn size={20} className="icon-flow" aria-hidden />
+                  Masuk untuk membaca
+                </FlowLink>
+              </div>
+            </StaggerItem>
+          ) : pengumuman.length === 0 ? (
             <StaggerItem>
               <EmptyState
                 icon={Megaphone}
@@ -104,16 +120,11 @@ export default async function PapanInformasiPage() {
             </StaggerItem>
           ) : (
             <StaggerGroup className="relative">
-              {/* Sesi tidak login: isi pengumuman diburamkan, harus masuk untuk membaca. */}
-              <StaggerGroup
-                as="ul"
-                className={`flex flex-col gap-3 ${login ? "" : "pointer-events-none blur-[6px] select-none"}`}
-              >
+              <StaggerGroup as="ul" className="flex flex-col gap-3">
                 {pengumuman.map((item) => (
                   <StaggerItem as="li" key={item.id}>
                     <Link
-                      href={login ? `/pengumuman/${item.id}` : "#"}
-                      tabIndex={login ? undefined : -1}
+                      href={`/pengumuman/${item.id}`}
                       className="angkat garis-cahaya btn-anim flex items-start gap-3 rounded-lg border border-line bg-raised/80 p-5 elev-1"
                     >
                       <TeksKartu className="min-w-0 flex-1">
@@ -134,19 +145,6 @@ export default async function PapanInformasiPage() {
                   </StaggerItem>
                 ))}
               </StaggerGroup>
-
-              {!login && (
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <FlowLink
-                    href="/masuk"
-                    arrows="right"
-                    className="btn-anim inline-flex min-h-12 items-center gap-2 rounded-md bg-action px-6 t-label text-on-action elev-2 active:bg-action-pressed"
-                  >
-                    <LogIn size={20} className="icon-flow" aria-hidden />
-                    Masuk untuk membaca
-                  </FlowLink>
-                </div>
-              )}
             </StaggerGroup>
           )}
         </section>

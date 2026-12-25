@@ -6,6 +6,7 @@ import { trInformationBoard } from "@/db/schema";
 import { getPengumuman } from "@/lib/board";
 import { kirimKeSemua } from "@/lib/push";
 import { adalahPengelola } from "@/lib/role";
+import { getPenghuniAktif } from "@/lib/tenant";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,7 @@ const querySchema = z.object({
 });
 
 export async function GET(request: Request) {
+  if (!(await getPenghuniAktif())) return NextResponse.json({ error: "Tidak diizinkan" }, { status: 401 });
   const { searchParams } = new URL(request.url);
   const parsed = querySchema.safeParse(Object.fromEntries(searchParams));
   if (!parsed.success) {

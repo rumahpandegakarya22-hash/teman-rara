@@ -1,16 +1,18 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { getPengumumanById } from "@/lib/board";
 import { wajibMasuk } from "@/lib/guard";
 import { formatTanggal } from "@/lib/format";
+import { getPenghuniAktif } from "@/lib/tenant";
 
 export const dynamic = "force-dynamic";
 
 export default async function DetailPengumumanPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  // Isi pengumuman hanya untuk penghuni yang sudah masuk.
+  // Isi pengumuman hanya untuk penghuni aktif, bukan sekadar akun Clerk (pendaftarannya terbuka).
   await wajibMasuk(`/pengumuman/${id}`);
+  if (!(await getPenghuniAktif())) redirect("/onboarding");
 
   const item = await getPengumumanById(id);
   if (!item) notFound();
