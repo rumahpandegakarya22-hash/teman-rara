@@ -397,6 +397,8 @@ describe("pendaftaran publik", () => {
       nama_lengkap: "Calon Penghuni",
       nama_panggilan: "Calon",
       asal_daerah: "Bandung",
+      tempat_lahir: "Cimahi",
+      tanggal_lahir: "2004-02-29",
       no_hp: "081234567890",
       no_kamar: String(noKamar),
       rencana_masuk: "2027-01-10",
@@ -426,6 +428,8 @@ describe("pendaftaran publik", () => {
     const [b] = await uji.db.select().from(booking).where(eq(booking.no_booking, no));
     expect(b.status_booking).toBe("Pending");
     const [p] = await uji.db.select().from(trPendaftaran).where(eq(trPendaftaran.no_booking, no));
+    expect(b.tempat_lahir).toBe("Cimahi");
+    expect(b.tanggal_lahir).toBe("2004-02-29");
     expect(p.nopol).toBe("D 1234 AB");
     expect(p.nama_kendaraan).toBe("Honda Beat");
     expect(p.no_hp).toBe("6281234567890");
@@ -455,6 +459,24 @@ describe("pendaftaran publik", () => {
     await uji.db.insert(kamar).values({ id_kamar: "K33", no_kamar: 33, tipe_kamar: "Standard" });
     const mati = (await jalankan(() => kirimPendaftaran({}, isi(33)))) as { redirect: string };
     expect(mati.redirect).toMatch(/terkirim/);
+  });
+
+  it("tempat/tanggal lahir wajib dan tanggalnya valid", async () => {
+    const { kirimPendaftaran } = await import("@/app/pendaftaran/actions");
+    const kasus = [
+      ["tempat_lahir", "  "],
+      ["tanggal_lahir", ""],
+      ["tanggal_lahir", "2005-02-29"],
+      ["tanggal_lahir", "1899-12-31"],
+      ["tanggal_lahir", "2999-01-01"],
+    ];
+    for (const [i, [nama, nilai]] of kasus.entries()) {
+      ip = `6.6.6.${i}`;
+      const f = isi(36);
+      f.set(nama, nilai);
+      const hasil = (await kirimPendaftaran({}, f)) as { error?: string };
+      expect(hasil.error).toMatch(/lahir/i);
+    }
   });
 
   it("R2 gagal: pesan kendala penyimpanan, tidak ada booking tersimpan", async () => {

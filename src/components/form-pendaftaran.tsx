@@ -9,6 +9,7 @@ import { FlowButton } from "@/components/ui/flow-button";
 import { GlassDateField } from "@/components/ui/glass-calendar";
 import { OriginSelect } from "@/components/ui/origin-select";
 import { ProgressIndicator } from "@/components/ui/progress-indicator";
+import { hariIniWIB } from "@/lib/waktu";
 
 const LANGKAH = ["Ketersediaan", "Biodata", "Dokumen"];
 
@@ -268,6 +269,8 @@ export default function FormPendaftaran({ tipeKamar, kontrak }: { tipeKamar: str
             bantuan="Boleh ditulis 08xx, otomatis disimpan sebagai 62xx."
           />
           <Teks nama="asal_daerah" label="Asal daerah" wajib />
+          <Teks nama="tempat_lahir" label="Tempat lahir" wajib maxLength={100} />
+          <Teks nama="tanggal_lahir" label="Tanggal lahir" wajib tipe="date" min="1900-01-01" max={hariIniWIB()} />
 
           <div>
             <label htmlFor="pekerjaan" className="t-label mb-2 block">
@@ -378,15 +381,15 @@ export default function FormPendaftaran({ tipeKamar, kontrak }: { tipeKamar: str
         <Seksi judul="Dokumen">
           <div>
             <label htmlFor="scan_identitas" className="t-label mb-2 block">
-              Scan identitas (KTP/KTM)
+              Scan KTP
             </label>
             <FileUploadCard
               id="scan_identitas"
               name="scan_identitas"
               required
               accept="image/jpeg,image/png,application/pdf"
-              judul="Scan identitas"
-              deskripsi="KTP atau KTM yang masih berlaku"
+              judul="Scan KTP"
+              deskripsi="Hanya KTP, KTM tidak diterima"
               petunjuk="JPG, PNG, atau PDF. Maksimal 2 MB (foto dikecilkan otomatis)."
             />
           </div>
