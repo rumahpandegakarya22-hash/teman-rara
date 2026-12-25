@@ -13,6 +13,7 @@ import { hariIniWIB, tambahHari } from "@/lib/waktu";
 import { ambilIp } from "@/lib/ip";
 import { cobaPakai } from "@/lib/rate-limit";
 import { kirimKePengelola } from "@/lib/push";
+import { verifikasiTurnstile } from "@/lib/turnstile";
 
 export type KamarOpsi = { no_kamar: number; tipe_kamar: string | null };
 
@@ -184,6 +185,11 @@ export async function kirimPendaftaran(
     return { error: parsed.error.issues[0]?.message ?? "Ada isian yang belum benar." };
   }
   const d = parsed.data;
+
+  // Setelah validasi isian: token sekali pakai, dan baru di sini ada biaya (unggah + tulis DB).
+  if (!(await verifikasiTurnstile(formData.get("cf-turnstile-response"), ip))) {
+    return { error: "Verifikasi captcha gagal. Centang ulang lalu kirim lagi." };
+  }
 
   // Saklar dicek ulang di server; checkbox di klien hanya kenyamanan.
   const wajibKontrak = await kontrakAktif();

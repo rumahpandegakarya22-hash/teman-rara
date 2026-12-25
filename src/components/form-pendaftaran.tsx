@@ -9,6 +9,7 @@ import { FlowButton } from "@/components/ui/flow-button";
 import { GlassDateField } from "@/components/ui/glass-calendar";
 import { OriginSelect } from "@/components/ui/origin-select";
 import { ProgressIndicator } from "@/components/ui/progress-indicator";
+import Turnstile from "@/components/ui/turnstile";
 import { hariIniWIB } from "@/lib/waktu";
 
 const LANGKAH = ["Ketersediaan", "Biodata", "Dokumen"];
@@ -92,7 +93,15 @@ function TombolLangkah({
   );
 }
 
-export default function FormPendaftaran({ tipeKamar, kontrak }: { tipeKamar: string[]; kontrak: boolean }) {
+export default function FormPendaftaran({
+  tipeKamar,
+  kontrak,
+  captcha,
+}: {
+  tipeKamar: string[];
+  kontrak: boolean;
+  captcha: string | null;
+}) {
   const [state, action] = useActionState<PendaftaranState, FormData>(kirimPendaftaran, {});
   const formRef = useRef<HTMLFormElement>(null);
   const biodataRef = useRef<HTMLDivElement>(null);
@@ -101,6 +110,10 @@ export default function FormPendaftaran({ tipeKamar, kontrak }: { tipeKamar: str
   // nilainya dipegang state dengan default yang sama.
   const [jumlahGadget, setJumlahGadget] = useState("1");
   const [setujuKontrak, setSetujuKontrak] = useState(false);
+  const [tokenCaptcha, setTokenCaptcha] = useState("");
+  // Tiap balasan server menghanguskan token, jadi widget dipasang ulang.
+  const [balasan, setBalasan] = useState({ state, ke: 0 });
+  if (balasan.state !== state) setBalasan({ state, ke: balasan.ke + 1 });
 
   // Langkah 0 — Ketersediaan: tanggal + tipe kamar dulu, baru kamar spesifik.
   const [langkah, setLangkah] = useState(0);
@@ -440,6 +453,8 @@ export default function FormPendaftaran({ tipeKamar, kontrak }: { tipeKamar: str
           </Seksi>
         )}
 
+        {captcha && langkah === 2 && <Turnstile key={balasan.ke} siteKey={captcha} onToken={setTokenCaptcha} />}
+
         <div className="flex gap-3">
           <button
             type="button"
@@ -449,7 +464,7 @@ export default function FormPendaftaran({ tipeKamar, kontrak }: { tipeKamar: str
             Kembali
           </button>
           <div className="flex-[2]">
-            <SubmitButton terkunci={kontrak && !setujuKontrak} />
+            <SubmitButton terkunci={(kontrak && !setujuKontrak) || (!!captcha && !tokenCaptcha)} />
           </div>
         </div>
       </div>

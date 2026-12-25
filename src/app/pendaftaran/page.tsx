@@ -4,6 +4,7 @@ import EmptyState from "@/components/empty-state";
 import FormPendaftaran from "@/components/form-pendaftaran";
 import GerbangPendaftaran from "@/components/gerbang-pendaftaran";
 import { kontrakAktif } from "@/lib/kontrak";
+import { turnstileSiteKey } from "@/lib/turnstile";
 import { getTipeKamarTersedia } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -40,7 +41,7 @@ export default async function PendaftaranPage() {
         />
       ) : (
         <GerbangPendaftaran>
-          <FormPendaftaran tipeKamar={tipeKamar} kontrak={kontrak} />
+          <FormPendaftaran tipeKamar={tipeKamar} kontrak={kontrak} captcha={turnstileSiteKey()} />
         </GerbangPendaftaran>
       )}
     </main>
