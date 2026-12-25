@@ -10,7 +10,7 @@ import { GlassDateField } from "@/components/ui/glass-calendar";
 import { OriginSelect } from "@/components/ui/origin-select";
 import { ProgressIndicator } from "@/components/ui/progress-indicator";
 import Turnstile from "@/components/ui/turnstile";
-import { POLA_NAMA, POLA_NOPOL, propsHp, saringNama, saringNopol, saringSaatDiketik } from "@/lib/isian";
+import { POLA_NAMA, POLA_NOPOL, propsEmail, propsHp, saringNama, saringNopol, saringSaatDiketik } from "@/lib/isian";
 import { hariIniWIB } from "@/lib/waktu";
 
 const LANGKAH = ["Ketersediaan", "Biodata", "Dokumen"];
@@ -273,7 +273,7 @@ export default function FormPendaftaran({
         <Seksi judul="Data Diri">
           <Teks nama="nama_lengkap" label="Nama lengkap" wajib autoComplete="name" minLength={2} pattern={POLA_NAMA} title="Tanpa angka" maxLength={100} {...saringSaatDiketik(saringNama)} />
           <Teks nama="nama_panggilan" label="Nama panggilan" wajib pattern={POLA_NAMA} title="Tanpa angka" maxLength={50} {...saringSaatDiketik(saringNama)} />
-          <Teks nama="email" label="Email" wajib tipe="email" autoComplete="email" maxLength={150} />
+          <Teks nama="email" label="Email" wajib autoComplete="email" placeholder="nama@gmail.com" {...propsEmail} />
           <Teks
             nama="no_hp"
             label="Nomor HP"

@@ -5,7 +5,7 @@ import { useFormStatus } from "react-dom";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { simpanProfil, type ProfilState } from "@/app/profil/actions";
 import { FlowButton } from "@/components/ui/flow-button";
-import { propsHp } from "@/lib/isian";
+import { propsEmail, propsHp } from "@/lib/isian";
 import { normalisasiHp } from "@/lib/phone";
 
 function SubmitButton() {
@@ -64,10 +64,9 @@ export default function FormProfil({
         <input
           id="email"
           name="email"
-          type="email"
+          {...propsEmail}
           required
           defaultValue={email}
-          maxLength={150}
           autoComplete="email"
           className="min-h-12 w-full rounded-md border border-line bg-raised px-4 t-body focus:border-action"
         />
