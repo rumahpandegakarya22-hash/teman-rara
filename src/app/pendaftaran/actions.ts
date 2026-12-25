@@ -176,7 +176,7 @@ export async function kirimPendaftaran(
   formData: FormData,
 ): Promise<PendaftaranState> {
   const ip = ambilIp(await headers());
-  if (!(await cobaPakai(`pendaftaran:${ip}`, 3, 3600)).ok) {
+  if (!(await cobaPakai(`pendaftaran:${ip}`, 3, 3600, undefined, "tutup")).ok) {
     return { error: "Terlalu banyak pengiriman. Coba lagi satu jam lagi atau hubungi pengelola." };
   }
 

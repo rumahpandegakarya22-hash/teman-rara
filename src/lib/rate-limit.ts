@@ -12,6 +12,7 @@ export async function cobaPakai(
   maks: number,
   jendelaDetik: number,
   sekarangMs: number = Date.now(),
+  saatGagal: "buka" | "tutup" = "buka",
 ): Promise<{ ok: boolean; sisa: number }> {
   // Waktu mulai jendela (detik epoch), supaya bisa dibandingkan saat pembersihan.
   const jendela = Math.floor(sekarangMs / 1000 / jendelaDetik) * jendelaDetik;
@@ -26,10 +27,10 @@ export async function cobaPakai(
       .returning({ jumlah: trRateLimit.jumlah });
     return { ok: baris.jumlah <= maks, sisa: Math.max(maks - baris.jumlah, 0) };
   } catch (e) {
-    // Fail-open: rate limit hanya lapisan tambahan. Bila tabel belum dimigrasi
-    // atau DB bermasalah, layanan utama tidak boleh ikut mati.
-    console.error("[rate-limit] gagal, request dilewatkan:", e);
-    return { ok: true, sisa: maks };
+    // Bawaan fail-open: DB bermasalah tidak boleh mematikan layanan utama.
+    // "tutup" untuk jalur yang batasnya adalah pengaman (klaim akun, pendaftaran).
+    console.error(`[rate-limit] gagal (${saatGagal}):`, e);
+    return saatGagal === "buka" ? { ok: true, sisa: maks } : { ok: false, sisa: 0 };
   }
 }
 

@@ -35,8 +35,8 @@ export async function klaimAkun(_prev: OnboardingState, formData: FormData): Pro
   // Batas per akun Clerk DAN per IP: penyerang bisa membuat banyak akun Clerk.
   const ip = ambilIp(await headers());
   const [perAkun, perIp] = await Promise.all([
-    cobaPakai(`klaim-user:${user.id}`, 5, 900),
-    cobaPakai(`klaim-ip:${ip}`, 20, 3600),
+    cobaPakai(`klaim-user:${user.id}`, 5, 900, undefined, "tutup"),
+    cobaPakai(`klaim-ip:${ip}`, 20, 3600, undefined, "tutup"),
   ]);
   if (!perAkun.ok || !perIp.ok) {
     return { error: "Terlalu banyak percobaan. Coba lagi 15 menit lagi atau hubungi pengelola." };
