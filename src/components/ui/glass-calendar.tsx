@@ -38,8 +38,11 @@ const sameDay = (a: Date, b: Date) =>
 export function GlassCalendar({
   selectedDate,
   onDateSelect,
+  min,
   className = "",
 }: {
+  /** YYYY-MM-DD; tanggal sebelum ini tidak bisa dipilih. */
+  min?: string;
   selectedDate?: Date;
   onDateSelect?: (d: Date) => void;
   className?: string;
@@ -111,8 +114,9 @@ export function GlassCalendar({
               key={i}
               type="button"
               onClick={() => pilih(d)}
+              disabled={!!min && iso(d) < min}
               aria-pressed={isSelected}
-              className={`relative mx-auto flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold transition-all duration-200 ${
+              className={`relative mx-auto flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold transition-all duration-200 disabled:pointer-events-none disabled:opacity-30 ${
                 isSelected
                   ? "bg-gradient-to-br from-pink-500 to-orange-400 text-white shadow-lg"
                   : "text-white hover:bg-white/20"
@@ -160,8 +164,10 @@ export function GlassDateField({
   value,
   onChange,
   required,
+  min,
   className = "",
 }: {
+  min?: string;
   id?: string;
   name?: string;
   value: string;
@@ -216,6 +222,7 @@ export function GlassDateField({
           >
             <div className="rounded-3xl bg-neutral-900/60">
               <GlassCalendar
+                min={min}
                 selectedDate={dipilih}
                 onDateSelect={(d) => {
                   onChange(iso(d));

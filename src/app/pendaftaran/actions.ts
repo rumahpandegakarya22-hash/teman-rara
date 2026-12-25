@@ -6,6 +6,7 @@ import { asc, eq, like, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { activeTenant, booking, kamar, trKontrakPersetujuan, trPendaftaran } from "@/db/schema";
+import { cocok, POLA_HP, POLA_NAMA, POLA_NOPOL } from "@/lib/isian";
 import { KONTRAK_VERSI, kontrakAktif } from "@/lib/kontrak";
 import { normalisasi62 } from "@/lib/phone";
 import { simpanGambar, validasiBerkas } from "@/lib/storage";
@@ -105,7 +106,9 @@ export async function getTipeKamarTersedia(): Promise<string[]> {
 
 export type KetersediaanState = { kamar: KamarOpsi[]; error?: string };
 
-const tanggalSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal tidak valid");
+const tanggalSchema = z.iso
+  .date("Tanggal tidak valid")
+  .refine((v) => v >= hariIniWIB(), "Tanggal tidak boleh sebelum hari ini");
 
 /** Dipanggil langsung dari form (bukan submit) saat pendaftar memilih tanggal + tipe kamar. */
 export async function cekKetersediaan(tanggal: string, tipeKamar: string): Promise<KetersediaanState> {
@@ -121,36 +124,48 @@ export async function cekKetersediaan(tanggal: string, tipeKamar: string): Promi
   return { kamar: hasil };
 }
 
-const hp = z
-  .string()
-  .trim()
-  .refine((v) => /^62[0-9]{8,13}$/.test(normalisasi62(v)), "Nomor HP tidak valid");
+// Spasi, titik, strip, dan kurung boleh; huruf tidak.
+const hpSah = (v: string) => cocok(POLA_HP, v.replace(/[\s().-]/g, ""));
+const hp = z.string().trim().refine(hpSah, "Nomor HP tidak valid");
+const tanpaAngka = (v: string) => v === "" || cocok(POLA_NAMA, v);
+const orang = (min: number, maks: number, pesan: string) =>
+  z.string().trim().min(min, pesan).max(maks).refine(tanpaAngka, `${pesan} (tanpa angka)`);
 
 const schema = z
   .object({
     email: z.email("Alamat email tidak valid").max(150),
-    nama_lengkap: z.string().trim().min(2, "Nama lengkap wajib diisi").max(100),
-    nama_panggilan: z.string().trim().min(1, "Nama panggilan wajib diisi").max(50),
-    asal_daerah: z.string().trim().min(2, "Asal daerah wajib diisi").max(100),
+    nama_lengkap: orang(2, 100, "Nama lengkap wajib diisi"),
+    nama_panggilan: orang(1, 50, "Nama panggilan wajib diisi"),
+    asal_daerah: orang(2, 100, "Asal daerah wajib diisi"),
     no_hp: hp,
-    tempat_lahir: z.string("Tempat lahir wajib diisi").trim().min(2, "Tempat lahir wajib diisi").max(100),
+    tempat_lahir: z
+      .string("Tempat lahir wajib diisi")
+      .trim()
+      .min(2, "Tempat lahir wajib diisi")
+      .max(100)
+      .refine(tanpaAngka, "Tempat lahir tidak boleh berisi angka"),
     tanggal_lahir: z.iso
       .date("Tanggal lahir tidak valid")
       .refine((v) => v >= "1900-01-01" && v <= hariIniWIB(), "Tanggal lahir tidak valid"),
     no_kamar: z.string().trim().min(1, "Nomor kamar wajib dipilih").max(10),
-    rencana_masuk: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal rencana masuk tidak valid"),
+    rencana_masuk: tanggalSchema,
     pekerjaan: z.enum(["Karyawati", "Mahasiswi"]),
     program_studi: z.string().trim().max(100).optional().or(z.literal("")),
     institusi: z.string().trim().min(2, "Institusi wajib diisi").max(150),
-    darurat1_nama: z.string().trim().min(2, "Nama kontak darurat 1 wajib diisi").max(100),
+    darurat1_nama: orang(2, 100, "Nama kontak darurat 1 wajib diisi"),
     darurat1_nomor: hp,
-    darurat1_relasi: z.string().trim().min(2, "Relasi kontak darurat 1 wajib diisi").max(50),
-    darurat2_nama: z.string().trim().max(100).optional().or(z.literal("")),
-    darurat2_nomor: z.string().trim().optional().or(z.literal("")),
-    darurat2_relasi: z.string().trim().max(50).optional().or(z.literal("")),
+    darurat1_relasi: orang(2, 50, "Relasi kontak darurat 1 wajib diisi"),
+    darurat2_nama: z.string().trim().max(100).refine(tanpaAngka, "Nama kontak darurat 2 tidak boleh berisi angka").optional(),
+    darurat2_nomor: z.string().trim().refine((v) => v === "" || hpSah(v), "Nomor HP kontak darurat 2 tidak valid").optional(),
+    darurat2_relasi: z.string().trim().max(50).refine(tanpaAngka, "Relasi kontak darurat 2 tidak boleh berisi angka").optional(),
     jumlah_gadget: z.coerce.number().int().min(1).max(5),
     barang_elektronik: z.string().trim().min(1, "Barang elektronik wajib diisi (tulis '-' bila tidak ada)").max(500),
-    nopol: z.string().trim().min(1, "Nopol wajib diisi (tulis '-' bila tidak membawa kendaraan)").max(20),
+    nopol: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .min(1, "Nopol wajib diisi (tulis '-' bila tidak membawa kendaraan)")
+      .refine((v) => cocok(POLA_NOPOL, v), "Nopol tidak valid. Contoh: B 1234 XYZ, atau tanda -"),
     nama_kendaraan: z.string().trim().max(60).optional().or(z.literal("")),
   })
   .refine((d) => d.pekerjaan !== "Mahasiswi" || (d.program_studi ?? "").trim().length > 1, {
@@ -264,7 +279,7 @@ export async function kirimPendaftaran(
         darurat2_relasi: d.darurat2_relasi || null,
         jumlah_gadget: d.jumlah_gadget,
         barang_elektronik: d.barang_elektronik || null,
-        nopol: d.nopol.toUpperCase(),
+        nopol: d.nopol,
         nama_kendaraan: d.nama_kendaraan || null,
         url_identitas: urlIdentitas,
         url_bukti_dp: urlBuktiDp,

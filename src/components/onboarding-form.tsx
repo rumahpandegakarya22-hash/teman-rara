@@ -5,6 +5,7 @@ import { useFormStatus } from "react-dom";
 import { AlertCircle, ShieldCheck } from "lucide-react";
 import { klaimAkun, type OnboardingState } from "@/app/onboarding/actions";
 import { FlowButton } from "@/components/ui/flow-button";
+import { POLA_NAMA, POLA_NO_KAMAR, propsHp, saringAngka, saringNama, saringSaatDiketik } from "@/lib/isian";
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -40,6 +41,10 @@ export default function OnboardingForm() {
           name="no_kamar"
           required
           inputMode="numeric"
+          pattern={POLA_NO_KAMAR}
+          maxLength={4}
+          title="Angka saja"
+          {...saringSaatDiketik(saringAngka)}
           placeholder="Contoh: 101"
           className="min-h-12 w-full rounded-md border border-line bg-raised px-4 t-body focus:border-action"
         />
@@ -54,6 +59,11 @@ export default function OnboardingForm() {
           name="nama"
           required
           autoComplete="name"
+          minLength={2}
+          maxLength={100}
+          pattern={POLA_NAMA}
+          title="Tanpa angka"
+          {...saringSaatDiketik(saringNama)}
           placeholder="Nama saat check-in"
           className="min-h-12 w-full rounded-md border border-line bg-raised px-4 t-body focus:border-action"
         />
@@ -66,9 +76,8 @@ export default function OnboardingForm() {
         <input
           id="no_hp"
           name="no_hp"
-          type="tel"
           required
-          inputMode="tel"
+          {...propsHp}
           autoComplete="tel"
           placeholder="08xxxxxxxxxx"
           className="min-h-12 w-full rounded-md border border-line bg-raised px-4 t-body focus:border-action"

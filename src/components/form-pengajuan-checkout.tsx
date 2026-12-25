@@ -7,6 +7,7 @@ import { kirimPengajuanCheckout, type PengajuanState } from "@/app/pengajuan/che
 import ExitSurveyFields from "@/components/exit-survey-fields";
 import { FlowButton } from "@/components/ui/flow-button";
 import { GlassDateField } from "@/components/ui/glass-calendar";
+import { hariIniWIB } from "@/lib/waktu";
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -39,7 +40,7 @@ export default function FormPengajuanCheckout() {
         <label htmlFor="tanggal_checkout_pick" className="t-label mb-2 block">
           Rencana tanggal keluar
         </label>
-        <GlassDateField id="tanggal_checkout_pick" value={tanggal} onChange={setTanggal} />
+        <GlassDateField id="tanggal_checkout_pick" min={hariIniWIB()} value={tanggal} onChange={setTanggal} />
       </div>
 
       <div>
@@ -50,6 +51,7 @@ export default function FormPengajuanCheckout() {
           id="alasan"
           name="alasan"
           required
+          minLength={3}
           rows={3}
           maxLength={500}
           placeholder="Mis. lulus kuliah, pindah kerja, dll."

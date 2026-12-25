@@ -5,6 +5,8 @@ import { useFormStatus } from "react-dom";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { simpanProfil, type ProfilState } from "@/app/profil/actions";
 import { FlowButton } from "@/components/ui/flow-button";
+import { propsHp } from "@/lib/isian";
+import { normalisasiHp } from "@/lib/phone";
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -65,6 +67,7 @@ export default function FormProfil({
           type="email"
           required
           defaultValue={email}
+          maxLength={150}
           autoComplete="email"
           className="min-h-12 w-full rounded-md border border-line bg-raised px-4 t-body focus:border-action"
         />
@@ -77,10 +80,9 @@ export default function FormProfil({
         <input
           id="no_hp"
           name="no_hp"
-          type="tel"
           required
-          inputMode="tel"
-          defaultValue={telepon}
+          {...propsHp}
+          defaultValue={normalisasiHp(telepon)}
           placeholder="08xxxxxxxxxx"
           autoComplete="tel"
           className="min-h-12 w-full rounded-md border border-line bg-raised px-4 t-body focus:border-action"

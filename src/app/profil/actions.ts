@@ -19,7 +19,7 @@ const profilSchema = z.object({
   no_hp: z
     .string()
     .trim()
-    .refine((v) => /^0[0-9]{8,13}$/.test(normalisasiHp(v)), "Nomor HP tidak valid"),
+    .refine((v) => /^[0-9+\s().-]+$/.test(v) && /^0[0-9]{8,13}$/.test(normalisasiHp(v)), "Nomor HP tidak valid"),
 });
 
 export type ProfilState = { error?: string; sukses?: string };

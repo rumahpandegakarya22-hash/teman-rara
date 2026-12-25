@@ -759,3 +759,40 @@ describe("batas kiriman per penghuni", () => {
     }
   });
 });
+
+describe("tipe isian pendaftaran ditegakkan di server", () => {
+  const dasar: Record<string, string> = {
+    email: "c@x.com",
+    nama_lengkap: "Calon Penghuni",
+    nama_panggilan: "Calon",
+    asal_daerah: "Bandung",
+    tempat_lahir: "Cimahi",
+    tanggal_lahir: "2004-02-29",
+    no_hp: "081234567890",
+    no_kamar: "1",
+    rencana_masuk: "2027-01-10",
+    pekerjaan: "Karyawati",
+    institusi: "PT Maju",
+    darurat1_nama: "Ibu",
+    darurat1_nomor: "081298765432",
+    darurat1_relasi: "Ibu",
+    jumlah_gadget: "2",
+    barang_elektronik: "Laptop",
+    nopol: "-",
+  };
+
+  it.each([
+    ["no_hp", "0812abc34567890", /Nomor HP tidak valid/],
+    ["darurat2_nomor", "tidak ada", /kontak darurat 2/],
+    ["nama_lengkap", "Calon 123", /tanpa angka/],
+    ["rencana_masuk", "2020-01-01", /sebelum hari ini/],
+    ["rencana_masuk", "2027-02-31", /Tanggal tidak valid/],
+    ["nopol", "motor saya", /Nopol tidak valid/],
+  ])("menolak %s = %s", async (nama, nilai, pesan) => {
+    const { kirimPendaftaran } = await import("@/app/pendaftaran/actions");
+    await uji.db.delete(trRateLimit);
+    const f = new FormData();
+    for (const [k, v] of Object.entries({ ...dasar, [nama]: nilai })) f.set(k, v);
+    expect(((await kirimPendaftaran({}, f)) as { error?: string }).error).toMatch(pesan);
+  });
+});

@@ -10,6 +10,7 @@ import { GlassDateField } from "@/components/ui/glass-calendar";
 import { OriginSelect } from "@/components/ui/origin-select";
 import { ProgressIndicator } from "@/components/ui/progress-indicator";
 import Turnstile from "@/components/ui/turnstile";
+import { POLA_NAMA, POLA_NOPOL, propsHp, saringNama, saringNopol, saringSaatDiketik } from "@/lib/isian";
 import { hariIniWIB } from "@/lib/waktu";
 
 const LANGKAH = ["Ketersediaan", "Biodata", "Dokumen"];
@@ -186,6 +187,7 @@ export default function FormPendaftaran({
             </label>
             <GlassDateField
               id="tanggal_cek"
+              min={hariIniWIB()}
               value={rencanaMasuk}
               onChange={(v) => {
                 setRencanaMasuk(v);
@@ -269,20 +271,20 @@ export default function FormPendaftaran({
         )}
 
         <Seksi judul="Data Diri">
-          <Teks nama="nama_lengkap" label="Nama lengkap" wajib autoComplete="name" />
-          <Teks nama="nama_panggilan" label="Nama panggilan" wajib />
-          <Teks nama="email" label="Email" wajib tipe="email" autoComplete="email" />
+          <Teks nama="nama_lengkap" label="Nama lengkap" wajib autoComplete="name" minLength={2} pattern={POLA_NAMA} title="Tanpa angka" maxLength={100} {...saringSaatDiketik(saringNama)} />
+          <Teks nama="nama_panggilan" label="Nama panggilan" wajib pattern={POLA_NAMA} title="Tanpa angka" maxLength={50} {...saringSaatDiketik(saringNama)} />
+          <Teks nama="email" label="Email" wajib tipe="email" autoComplete="email" maxLength={150} />
           <Teks
             nama="no_hp"
             label="Nomor HP"
             wajib
-            tipe="tel"
-            inputMode="tel"
-            placeholder="628xxxxxxxxxx"
+            autoComplete="tel"
+            {...propsHp}
+            placeholder="08xxxxxxxxxx"
             bantuan="Boleh ditulis 08xx, otomatis disimpan sebagai 62xx."
           />
-          <Teks nama="asal_daerah" label="Asal daerah" wajib />
-          <Teks nama="tempat_lahir" label="Tempat lahir" wajib maxLength={100} />
+          <Teks nama="asal_daerah" label="Asal daerah" wajib minLength={2} pattern={POLA_NAMA} title="Tanpa angka" maxLength={100} {...saringSaatDiketik(saringNama)} />
+          <Teks nama="tempat_lahir" label="Tempat lahir" wajib minLength={2} pattern={POLA_NAMA} title="Tanpa angka" maxLength={100} {...saringSaatDiketik(saringNama)} />
           <Teks nama="tanggal_lahir" label="Tanggal lahir" wajib tipe="date" min="1900-01-01" max={hariIniWIB()} />
 
           <div>
@@ -306,6 +308,7 @@ export default function FormPendaftaran({
           <Teks
             nama="program_studi"
             label="Program studi"
+            maxLength={100}
             wajib={pekerjaan === "Mahasiswi"}
             placeholder={pekerjaan === "Mahasiswi" ? "" : "-"}
             bantuan={pekerjaan === "Mahasiswi" ? undefined : "Isi tanda - kalau bukan mahasiswi."}
@@ -314,20 +317,22 @@ export default function FormPendaftaran({
             nama="institusi"
             label="Institusi"
             wajib
+            minLength={2}
+            maxLength={150}
             bantuan="Nama kampus atau perusahaan tempat bekerja."
           />
         </Seksi>
 
         <Seksi judul="Kontak Darurat 1">
-          <Teks nama="darurat1_nama" label="Nama" wajib />
-          <Teks nama="darurat1_nomor" label="Nomor HP" wajib tipe="tel" inputMode="tel" />
-          <Teks nama="darurat1_relasi" label="Relasi" wajib placeholder="Ibu, Ayah, Kakak…" />
+          <Teks nama="darurat1_nama" label="Nama" wajib minLength={2} pattern={POLA_NAMA} title="Tanpa angka" maxLength={100} {...saringSaatDiketik(saringNama)} />
+          <Teks nama="darurat1_nomor" label="Nomor HP" wajib {...propsHp} />
+          <Teks nama="darurat1_relasi" label="Relasi" wajib placeholder="Ibu, Ayah, Kakak…" minLength={2} pattern={POLA_NAMA} title="Tanpa angka" maxLength={50} {...saringSaatDiketik(saringNama)} />
         </Seksi>
 
         <Seksi judul="Kontak Darurat 2">
-          <Teks nama="darurat2_nama" label="Nama" opsional />
-          <Teks nama="darurat2_nomor" label="Nomor HP" tipe="tel" inputMode="tel" opsional />
-          <Teks nama="darurat2_relasi" label="Relasi" opsional />
+          <Teks nama="darurat2_nama" label="Nama" opsional pattern={POLA_NAMA} title="Tanpa angka" maxLength={100} {...saringSaatDiketik(saringNama)} />
+          <Teks nama="darurat2_nomor" label="Nomor HP" opsional {...propsHp} />
+          <Teks nama="darurat2_relasi" label="Relasi" opsional pattern={POLA_NAMA} title="Tanpa angka" maxLength={50} {...saringSaatDiketik(saringNama)} />
         </Seksi>
 
         <Seksi judul="Barang Bawaan">
@@ -364,6 +369,10 @@ export default function FormPendaftaran({
             label="Nopol kendaraan"
             wajib
             maxLength={20}
+            pattern={POLA_NOPOL}
+            title="Contoh: B 1234 XYZ, atau tanda - bila tidak ada"
+            autoCapitalize="characters"
+            {...saringSaatDiketik(saringNopol)}
             placeholder="B 1234 XYZ"
             bantuan="Tulis - bila tidak membawa kendaraan pribadi."
           />

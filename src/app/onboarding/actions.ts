@@ -13,7 +13,7 @@ import { ambilIp } from "@/lib/ip";
 import { cobaPakai } from "@/lib/rate-limit";
 
 const schema = z.object({
-  no_kamar: z.string().trim().min(1, "Nomor kamar wajib diisi").max(10),
+  no_kamar: z.string().trim().regex(/^[0-9]{1,4}$/, "Nomor kamar berupa angka"),
   no_hp: z.string().trim().min(9, "Nomor HP tidak valid").max(20),
   nama: z.string().trim().min(2, "Nama wajib diisi").max(100),
 });

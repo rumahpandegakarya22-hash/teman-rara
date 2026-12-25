@@ -15,7 +15,7 @@ import { getPenghuniAktif } from "@/lib/tenant";
 import { hariIniWIB } from "@/lib/waktu";
 
 const schema = z.object({
-  tanggal_checkout: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal rencana keluar tidak valid"),
+  tanggal_checkout: z.iso.date("Tanggal rencana keluar tidak valid"),
   alasan: z.string().trim().min(3, "Alasan wajib diisi").max(500),
   catatan: z.string().trim().max(500).optional().or(z.literal("")),
 });
