@@ -100,9 +100,9 @@ export default async function PoinPage() {
                     Lihat bukti
                   </a>
                 )}
-                {c.status === "bisa_banding" && (
+                {(c.status === "bisa_banding" || c.status === "diproses") && (
                   <div>
-                    <FormBanding id={c.id} />
+                    <FormBanding id={c.id} bisa={c.status === "bisa_banding"} />
                   </div>
                 )}
               </article>
