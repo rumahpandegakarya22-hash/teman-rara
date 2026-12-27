@@ -12,7 +12,7 @@ import {
   trPelanggaranSync,
 } from "@/db/schema";
 import { bukuBaru } from "@/lib/buku-baru";
-import { formatTanggal } from "@/lib/format";
+import { formatTanggal, formatWaktuWIB } from "@/lib/format";
 import { normalisasiStatus } from "@/lib/kategori";
 import { bacaParameter, tambahJam, tampilSemua, waktuWIB } from "@/lib/poin/penghuni";
 import { kirimKePenghuniBanyak, type IsiNotifikasi } from "@/lib/push";
@@ -298,7 +298,7 @@ export async function sinkronPelanggaran(sekarang: Date = new Date()) {
       let body: string;
       if (k.peristiwa === "baru") {
         const batas = tambahJam(k.diberitahuPada!, jamKeberatan);
-        body = `${aturan}. Banding bisa diajukan sampai ${formatTanggal(batas.slice(0, 10))} ${batas.slice(11)} WIB.`;
+        body = `${aturan}. Banding bisa diajukan sampai ${formatWaktuWIB(batas)}.`;
       } else if (k.status === "dibatalkan") {
         title = "Banding diterima";
         body = `${aturan} dibatalkan.`;

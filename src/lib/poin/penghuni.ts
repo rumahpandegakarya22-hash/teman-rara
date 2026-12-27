@@ -122,7 +122,13 @@ export async function getPoinPenghuni(idPenghuni: string, sekarang: Date = new D
   const sanksi = await db
     .select({ id: s.id, nama: s.nama, denda: s.denda, jatuhTempo: s.jatuh_tempo, status: s.status })
     .from(s)
-    .where(and(eq(s.id_penghuni, idPenghuni), inArray(s.pelanggaran_id, baris.map((b) => b.id))))
+    .where(
+      and(
+        eq(s.id_penghuni, idPenghuni),
+        inArray(s.pelanggaran_id, baris.map((b) => b.id)),
+        ne(s.status, "dibatalkan"), // sanksi yang diabaikan owner: tidak pernah sampai ke penghuni
+      ),
+    )
     .orderBy(desc(s.id));
 
   return {
@@ -141,6 +147,16 @@ export async function getPoinPenghuni(idPenghuni: string, sekarang: Date = new D
     })),
     sanksi,
   };
+}
+
+export async function ringkasPoin(idPenghuni: string): Promise<{ total: number } | null> {
+  try {
+    const poin = await getPoinPenghuni(idPenghuni);
+    return poin && { total: poin.total };
+  } catch (e) {
+    console.error("[poin] gagal memuat ringkasan:", e instanceof Error ? e.message : e);
+    return null;
+  }
 }
 
 export async function getBuktiUrl(idPenghuni: string, id: number): Promise<string | null> {

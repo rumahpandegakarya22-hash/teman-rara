@@ -33,7 +33,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     return new NextResponse(new Uint8Array(buffer), {
       headers: { "Content-Type": mime, "Cache-Control": "private, no-store", "Content-Disposition": "inline" },
     });
-  } catch {
+  } catch (e) {
+    const pesan = e instanceof Error ? e.message : String(e);
+    console.error(`[bukti] gagal mengambil berkas catatan ${id}:`, pesan.replace(/https?:\/\/\S+/g, "<url>"));
     return tidakAda();
   }
 }

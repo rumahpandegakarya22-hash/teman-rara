@@ -23,12 +23,16 @@ Hanya yang ini (cek ulang dengan `grep -rnE "\.(insert|update|delete)\(" src`):
 - `INSERT tenant_complain`, dan `UPDATE tenant_complain.status` ke `Dibatalkan` (milik sendiri)
 - `INSERT feedback`
 - `UPDATE active_tenant` kolom `email` (hanya bila kosong) dan `no_hp`
+- `UPDATE pelanggaran_peraturan` hanya kolom `keberatan_pada` dan `keberatan_alasan` (banding atas catatan milik sendiri yang masih dalam batas waktu)
+- `INSERT audit_log` (jejak banding penghuni)
+
+`src/lib/poin/hitung.ts` adalah salinan dari `kost-tiga-dara/src/lib/poin/hitung.ts`: ubah di sana dulu, lalu salin ulang.
 
 Tabel baru berawalan `tr_`, dibuat lewat `db/migrations/NNN_*.sql` (aditif; dijalankan manual ke Turso).
 
 ## Migrasi
 
-Urutan: `003` → `004` → `005` → `006` → `007` → `008_rate_limit` → `009_kode_klaim`. Migrasi **dijalankan manual** di Turso sebelum kode yang memakainya di-deploy. `_replika_*` hanya untuk DB lokal/test.
+Urutan: `003` → `004` → `005` → `006` → `007` → `008_rate_limit` → `009_kode_klaim` → `010` → `012` → `013` → `014` → `015_pelanggaran_sync` (butuh migrasi Ops 040 dan 041 lebih dulu). Migrasi **dijalankan manual** di Turso sebelum kode yang memakainya di-deploy. `_replika_*` hanya untuk DB lokal/test.
 
 ## Pengujian
 

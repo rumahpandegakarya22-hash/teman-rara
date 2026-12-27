@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BedDouble, ChevronRight, LogOut, ReceiptText, Sofa } from "lucide-react";
+import { BedDouble, ChevronRight, LogOut, ReceiptText, ShieldAlert, Sofa } from "lucide-react";
 import DetailTagihan from "@/components/detail-tagihan";
 import KalkulatorSewa from "@/components/kalkulator-sewa";
 import KartuFeedbackRutin from "@/components/kartu-feedback-rutin";
@@ -13,6 +13,7 @@ import WifiCard from "@/components/wifi-card";
 import { sudahIsiFeedbackBulanIni } from "@/lib/feedback-rutin";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import { wajibMasuk } from "@/lib/guard";
+import { ringkasPoin } from "@/lib/poin/penghuni";
 import { getCicilanLain, getRiwayatBukti, getSesiPenghuni, getTagihanTerbaru, getTunggakanLama } from "@/lib/tenant";
 import { hariIniWIB, selisihHari } from "@/lib/waktu";
 
@@ -30,12 +31,13 @@ export default async function KamarPage() {
   if (sesi.status !== "aktif") return <SewaBerakhir />;
   const { penghuni } = sesi;
 
-  const [tagihan, tunggakanLama, riwayat, sudahFeedback, cicilanLain] = await Promise.all([
+  const [tagihan, tunggakanLama, riwayat, sudahFeedback, cicilanLain, poin] = await Promise.all([
     getTagihanTerbaru(penghuni.id_penghuni),
     getTunggakanLama(penghuni.id_penghuni),
     getRiwayatBukti(penghuni.id_penghuni),
     sudahIsiFeedbackBulanIni(penghuni.id_penghuni),
     getCicilanLain(penghuni.id_penghuni),
+    ringkasPoin(penghuni.id_penghuni),
   ]);
 
   // Tagihan belum lunas ditampilkan kalau jatuh tempo tinggal <= 7 hari (termasuk
@@ -74,6 +76,21 @@ export default async function KamarPage() {
         </StaggerItem>
       </header>
       </StaggerGroup>
+
+      {/* Selebar dua kolom supaya tidak mengubah perataan tinggi kolom di bawah. */}
+      {poin && (
+        <StaggerItem className="order-1 lg:order-none lg:col-span-2">
+          <Link
+            href="/kamar/poin"
+            className="angkat garis-cahaya btn-anim flex min-h-12 items-center gap-3 rounded-lg border border-line bg-raised p-5 elev-1"
+          >
+            <ShieldAlert size={20} className="shrink-0 text-action" aria-hidden />
+            <span className="t-h3 flex-1">Poin Pelanggaran</span>
+            <span className="t-h3 tabular-nums">{poin.total}</span>
+            <ChevronRight size={20} className="icon-flow shrink-0 text-fg-secondary" aria-hidden />
+          </Link>
+        </StaggerItem>
+      )}
 
       {/* Layar lebar: dua kolom yang tingginya tidak saling mengikat, jadi kartu di bawah
           "Sewa & Fasilitas" naik rapat. Di HP pembungkus ini lenyap (contents) dan urutan

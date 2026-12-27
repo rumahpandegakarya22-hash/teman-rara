@@ -6,6 +6,11 @@ export function formatTanggal(iso: string) {
   );
 }
 
+/** `waktu` berformat "YYYY-MM-DD HH:mm" dalam WIB. */
+export function formatWaktuWIB(waktu: string) {
+  return `${formatTanggal(waktu.slice(0, 10))} ${waktu.slice(11)} WIB`;
+}
+
 /** `periode` berformat "YYYY-MM". */
 export function formatBulan(periode: string) {
   return new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "UTC" }).format(

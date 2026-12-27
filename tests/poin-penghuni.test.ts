@@ -10,7 +10,7 @@ vi.mock("@/db", async () => {
 });
 
 // Impor dinamis: `uji` harus sudah ada saat factory vi.mock berjalan.
-const { bacaParameter, getBuktiUrl, getPoinPenghuni, tambahJam, waktuWIB } = await import("@/lib/poin/penghuni");
+const { bacaParameter, getBuktiUrl, getPoinPenghuni, ringkasPoin, tambahJam, waktuWIB } = await import("@/lib/poin/penghuni");
 
 const KINI = new Date("2027-01-10T03:00:00Z"); // 2027-01-10 10:00 WIB
 const SAYA = "P-1";
@@ -152,6 +152,19 @@ describe("getPoinPenghuni", () => {
     ]);
   });
 
+  it("sanksi dibatalkan tidak pernah sampai ke penghuni", async () => {
+    const id = await catat();
+    await uji.db.insert(sanksiPenghuni).values({
+      id_penghuni: SAYA,
+      pelanggaran_id: id,
+      jenis: "satuan",
+      nama: "Denda diabaikan",
+      denda: 50000,
+      status: "dibatalkan",
+    });
+    expect((await baca()).sanksi).toEqual([]);
+  });
+
   it("tidak bocor", async () => {
     await catat({
       saksi: "RAHASIA-SAKSI",
@@ -180,5 +193,29 @@ describe("getBuktiUrl", () => {
     for (const id of [lain, belum, lama, tanpa, 9999]) expect(await getBuktiUrl(SAYA, id)).toBeNull();
     await atur("poin_berlaku_sejak", "");
     expect(await getBuktiUrl(SAYA, tampil)).toBeNull();
+  });
+});
+
+describe("ringkasPoin", () => {
+  it("total saja", async () => {
+    await catat();
+    expect(await ringkasPoin(SAYA)).toEqual({ total: expect.any(Number) });
+  });
+
+  it("belum diberlakukan", async () => {
+    await atur("poin_berlaku_sejak", "");
+    expect(await ringkasPoin(SAYA)).toBeNull();
+  });
+
+  it("query gagal: null, tidak melempar", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    await uji.client.execute("ALTER TABLE pelanggaran_peraturan RENAME TO pelanggaran_hilang");
+    try {
+      expect(await ringkasPoin(SAYA)).toBeNull();
+      expect(log).toHaveBeenCalled();
+    } finally {
+      await uji.client.execute("ALTER TABLE pelanggaran_hilang RENAME TO pelanggaran_peraturan");
+      log.mockRestore();
+    }
   });
 });
