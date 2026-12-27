@@ -84,7 +84,11 @@ export default async function PoinPage() {
                   <p className="t-label shrink-0 tabular-nums">{c.poin} poin</p>
                 </div>
                 <p className="t-body-sm mt-2 whitespace-pre-line break-words">{c.deskripsi}</p>
-                <p className="mt-3 inline-block rounded-md bg-sunken px-3 py-1 t-label text-fg-secondary">
+                <p
+                  className={`mt-3 inline-block rounded-md px-3 py-1 t-label ${
+                    c.status === "bisa_banding" ? "bg-amber-200 text-amber-900" : "bg-sunken text-fg-secondary"
+                  }`}
+                >
                   {labelStatus(c)}
                 </p>
                 {c.status === "diproses" && (
