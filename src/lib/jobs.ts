@@ -1,10 +1,20 @@
 import "server-only";
 import { and, eq, gt, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { aktTagihanSaldo, invoiceSewa, tenantComplain, trCicilanReminderSync, trComplainSync, trInvoiceReminderSync } from "@/db/schema";
+import {
+  aktTagihanSaldo,
+  invoiceSewa,
+  pelanggaranPeraturan,
+  tenantComplain,
+  trCicilanReminderSync,
+  trComplainSync,
+  trInvoiceReminderSync,
+  trPelanggaranSync,
+} from "@/db/schema";
 import { bukuBaru } from "@/lib/buku-baru";
 import { formatTanggal } from "@/lib/format";
 import { normalisasiStatus } from "@/lib/kategori";
+import { bacaParameter, tambahJam, tampilSemua, waktuWIB } from "@/lib/poin/penghuni";
 import { kirimKePenghuniBanyak, type IsiNotifikasi } from "@/lib/push";
 import { hariIniWIB, selisihHari, tambahHari } from "@/lib/waktu";
 import { bersihkanRateLimit } from "@/lib/rate-limit";
@@ -224,4 +234,81 @@ export async function sinkronStatusPengaduan() {
   }
 
   return { diperiksa: berubah.length, pertama_kali_dicatat: baru, notifikasi_terkirim: notifikasi };
+}
+
+/**
+ * Push pelanggaran baru (selama masih bisa dibanding) dan hasil banding (7 hari
+ * terakhir). Teks notifikasi hanya kode dan nama aturan: saksi dan pelapor tidak ikut.
+ */
+export async function sinkronPelanggaran(sekarang: Date = new Date()) {
+  const { berlakuSejak, jamKeberatan } = await bacaParameter();
+  if (!berlakuSejak) return { diperiksa: 0, notifikasi_terkirim: 0 };
+
+  const kini = waktuWIB(sekarang);
+  const p = pelanggaranPeraturan;
+  const g = trPelanggaranSync;
+  // Satu catatan hanya bisa cocok dengan satu peristiwa: ada atau tidaknya banding.
+  const peristiwa = sql<"baru" | "putusan">`CASE WHEN ${p.keberatan_pada} IS NULL THEN 'baru' ELSE 'putusan' END`;
+
+  const kandidat = await db
+    .select({
+      id: p.id,
+      id_penghuni: p.id_penghuni,
+      kode: p.kode,
+      nama: p.jenis,
+      status: p.status,
+      diberitahuPada: p.diberitahu_pada,
+      peristiwa,
+    })
+    .from(p)
+    .leftJoin(g, and(eq(g.pelanggaranId, p.id), eq(g.peristiwa, peristiwa)))
+    .where(
+      and(
+        tampilSemua(berlakuSejak),
+        isNull(p.void_pada),
+        isNull(g.pelanggaranId),
+        or(
+          and(isNull(p.keberatan_pada), eq(p.status, "dicatat"), gt(p.diberitahu_pada, tambahJam(kini, -jamKeberatan))),
+          and(
+            isNotNull(p.keberatan_pada),
+            inArray(p.status, ["berlaku", "dibatalkan"]),
+            gte(p.diputus_pada, tambahJam(kini, -168)),
+          ),
+        ),
+      ),
+    )
+    .orderBy(p.id)
+    .limit(MAKS_PER_PUTARAN);
+
+  if (kandidat.length === 0) return { diperiksa: 0, notifikasi_terkirim: 0 };
+
+  // Sisip penjaga dulu: yang dikirim hanya baris yang benar-benar baru tercatat.
+  const dicatat = await db
+    .insert(g)
+    .values(kandidat.map((k) => ({ pelanggaranId: k.id, peristiwa: k.peristiwa })))
+    .onConflictDoNothing()
+    .returning({ id: g.pelanggaranId });
+  const milikKita = new Set(dicatat.map((d) => d.id));
+
+  const pesan: PesanPenghuni[] = kandidat
+    .filter((k) => milikKita.has(k.id))
+    .map((k) => {
+      const aturan = `${k.kode ?? ""} ${k.nama}`.trim();
+      let title = "Pelanggaran tercatat";
+      let body: string;
+      if (k.peristiwa === "baru") {
+        const batas = tambahJam(k.diberitahuPada!, jamKeberatan);
+        body = `${aturan}. Banding bisa diajukan sampai ${formatTanggal(batas.slice(0, 10))} ${batas.slice(11)} WIB.`;
+      } else if (k.status === "dibatalkan") {
+        title = "Banding diterima";
+        body = `${aturan} dibatalkan.`;
+      } else {
+        title = "Banding ditolak";
+        body = `${aturan} tetap berlaku.`;
+      }
+      return { id_penghuni: k.id_penghuni, isi: { title, body, url: "/kamar/poin" } };
+    });
+
+  const { terkirim } = pesan.length > 0 ? await kirimKePenghuniBanyak(pesan) : { terkirim: 0 };
+  return { diperiksa: kandidat.length, notifikasi_terkirim: terkirim };
 }

@@ -45,14 +45,17 @@ export async function bacaParameter() {
   };
 }
 
-/** Satu-satunya aturan "catatan tampil bagi penghuni". */
-export const tampil = (idPenghuni: string, berlakuSejak: string) =>
+/** Aturan tampil tanpa penyaring penghuni (dipakai job push). */
+export const tampilSemua = (berlakuSejak: string) =>
   and(
-    eq(p.id_penghuni, idPenghuni),
     isNotNull(p.status),
     ne(p.diberitahu_pada, ""), // NULL ikut tersaring
     gte(p.tanggal, berlakuSejak),
   );
+
+/** Satu-satunya aturan "catatan tampil bagi penghuni". */
+export const tampil = (idPenghuni: string, berlakuSejak: string) =>
+  and(eq(p.id_penghuni, idPenghuni), tampilSemua(berlakuSejak));
 
 export async function getPoinPenghuni(idPenghuni: string, sekarang: Date = new Date()): Promise<PoinPenghuni | null> {
   const { berlakuSejak, jamKeberatan } = await bacaParameter();

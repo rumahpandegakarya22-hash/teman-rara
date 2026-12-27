@@ -22,9 +22,11 @@ vi.mock("@/lib/rate-limit", () => ({ cobaPakai: kuota }));
 
 const pengingat = vi.fn();
 const sinkron = vi.fn();
+const pelanggaran = vi.fn();
 vi.mock("@/lib/jobs", () => ({
   jalankanPengingatJatuhTempo: pengingat,
   sinkronStatusPengaduan: sinkron,
+  sinkronPelanggaran: pelanggaran,
 }));
 
 const panggil = async (auth?: string) => {
@@ -37,6 +39,7 @@ describe("GET /api/cron/harian", () => {
     process.env.CRON_SECRET = "s3cret";
     pengingat.mockReset().mockResolvedValue({ ok: 1 });
     sinkron.mockReset().mockResolvedValue({ ok: 1 });
+    pelanggaran.mockReset().mockResolvedValue({ ok: 1 });
     telegram.mockClear();
     kuota.mockReset().mockResolvedValue({ ok: true, sisa: 0 });
   });
@@ -47,10 +50,11 @@ describe("GET /api/cron/harian", () => {
     expect(pengingat).not.toHaveBeenCalled();
   });
 
-  it("200 dan menjalankan kedua job dengan secret benar", async () => {
+  it("200 dan menjalankan semua job dengan secret benar", async () => {
     expect((await panggil("Bearer s3cret")).status).toBe(200);
     expect(pengingat).toHaveBeenCalledTimes(1);
     expect(sinkron).toHaveBeenCalledTimes(1);
+    expect(pelanggaran).toHaveBeenCalledTimes(1);
   });
 
   it("satu job gagal: 500, job lain tetap jalan", async () => {
@@ -82,6 +86,18 @@ describe("GET /api/cron/harian", () => {
     sinkron.mockRejectedValue(new Error("fetch failed"));
     await panggil("Bearer s3cret");
     expect(telegram.mock.calls[0][0]).toContain("fetch failed");
+  });
+
+  it("sinkron pelanggaran gagal: job lain tetap jalan, namanya masuk alert", async () => {
+    pelanggaran.mockRejectedValue(new Error("no such table"));
+    const res = await panggil("Bearer s3cret");
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({
+      pengingat_jatuh_tempo: { ok: 1 },
+      sinkron_pengaduan: { ok: 1 },
+      sinkron_pelanggaran: { error: "gagal" },
+    });
+    expect(telegram.mock.calls[0][0]).toContain("Job: sinkron pelanggaran.");
   });
 
   it("sukses tidak mengirim peringatan", async () => {

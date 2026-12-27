@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { cocokSecret } from "@/lib/cron-auth";
 import { cobaPakai } from "@/lib/rate-limit";
 import { kirimTelegram } from "@/lib/telegram";
-import { jalankanPengingatJatuhTempo, sinkronStatusPengaduan } from "@/lib/jobs";
+import { jalankanPengingatJatuhTempo, sinkronPelanggaran, sinkronStatusPengaduan } from "@/lib/jobs";
 
 export const dynamic = "force-dynamic";
 
@@ -41,25 +41,26 @@ export async function GET(request: Request) {
   }
 
   // Satu job gagal tidak boleh membatalkan job lain.
-  const [tagihan, pengaduan] = await Promise.allSettled([
-    cobaUlang("pengingat jatuh tempo", jalankanPengingatJatuhTempo),
-    cobaUlang("sinkron pengaduan", sinkronStatusPengaduan),
-  ]);
+  const jobs = [
+    { kunci: "pengingat_jatuh_tempo", nama: "pengingat jatuh tempo", job: jalankanPengingatJatuhTempo },
+    { kunci: "sinkron_pengaduan", nama: "sinkron pengaduan", job: sinkronStatusPengaduan },
+    // Gagal selama migrasi 015 belum dijalankan di database produksi.
+    { kunci: "sinkron_pelanggaran", nama: "sinkron pelanggaran", job: () => sinkronPelanggaran() },
+  ];
+  const selesai = await Promise.allSettled(jobs.map(({ nama, job }) => cobaUlang<object>(nama, job)));
 
-  const hasil = {
-    pengingat_jatuh_tempo:
-      tagihan.status === "fulfilled" ? tagihan.value : { error: "gagal" },
-    sinkron_pengaduan:
-      pengaduan.status === "fulfilled" ? pengaduan.value : { error: "gagal" },
-  };
+  const hasil = Object.fromEntries(
+    selesai.map((r, i) => [jobs[i].kunci, r.status === "fulfilled" ? r.value : { error: "gagal" }]),
+  );
 
-  const adaGagal = tagihan.status === "rejected" || pengaduan.status === "rejected";
+  const adaGagal = selesai.some((r) => r.status === "rejected");
   if (adaGagal) {
     // Maksimal satu peringatan per jam supaya cron 15 menit tidak membanjiri chat.
-    const gagal = [tagihan.status === "rejected" && "pengingat jatuh tempo", pengaduan.status === "rejected" && "sinkron pengaduan"]
-      .filter(Boolean)
+    const gagal = jobs
+      .filter((_, i) => selesai[i].status === "rejected")
+      .map((j) => j.nama)
       .join(", ");
-    const alasan = [tagihan, pengaduan]
+    const alasan = selesai
       .map((r) => (r.status === "rejected" ? alasanSingkat(r.reason) : null))
       .filter(Boolean)
       .join(" | ")
