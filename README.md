@@ -76,7 +76,7 @@ menghapus baris itu saat check-out, mantan penghuni otomatis tidak bisa mendafta
 dan penghuni yang check-out kehilangan akses tanpa perlu langkah manual.
 
 Pesan gagal sengaja disamakan untuk semua sebab, supaya tidak bisa dipakai
-menebak kamar mana yang terisi. Percobaan dibatasi 5 kali per 15 menit per akun dan 20 kali per jam per IP.
+menebak kamar mana yang terisi. Percobaan dibatasi 5 kali per 15 menit per akun dan 120 kali per jam per IP.
 
 ## Komunikasi dua arah
 

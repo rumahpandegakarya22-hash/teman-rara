@@ -51,7 +51,7 @@ Penghuni menghubungkan akun Clerk dengan: nomor kamar + nama (lengkap atau pangg
 
 ## Keamanan yang berlaku
 
-- Rate limit berbasis tabel `tr_rate_limit` (bukan memori): pendaftaran 3/jam/IP, ketersediaan 30/menit/IP, klaim akun 5/15 menit/akun dan 20/jam/IP, upload bukti 10/jam/penghuni. Fail-open bila DB gagal.
+- Rate limit berbasis tabel `tr_rate_limit` (bukan memori): pendaftaran 3/jam/IP, ketersediaan 30/menit/IP, klaim akun 5/15 menit/akun dan 120/jam/IP, upload bukti 10/jam/penghuni. Fail-open bila DB gagal.
 - IP dari `cf-connecting-ip` saja.
 - Validasi berkas: ukuran 2 MB, tipe, dan magic bytes. Foto dikompres di browser.
 - Service worker hanya menyimpan beranda publik dan aset statis.
