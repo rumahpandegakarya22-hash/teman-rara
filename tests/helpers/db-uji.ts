@@ -51,9 +51,9 @@ export async function buatDbUji(url = urlSementara()) {
   const tr = readdirSync(DIR)
     .filter((f) => /^\d{3}_.*\.sql$/.test(f))
     .sort();
-  // Urutan: skema Ops (_replika_000/001), migrasi tr_ (003+), lalu kolom tambahan
+  // Urutan: skema Ops (_replika_000/001/003), migrasi tr_ (003+), lalu kolom tambahan
   // Ops (_replika_002) yang bergantung pada tabel tr_payment_proof.
-  for (const f of ["_replika_000.sql", "_replika_001.sql", ...tr, "_replika_002_ops_kolom.sql"]) {
+  for (const f of ["_replika_000.sql", "_replika_001.sql", "_replika_003_poin.sql", ...tr, "_replika_002_ops_kolom.sql"]) {
     const semua = pecahStatement(readFileSync(path.join(DIR, f), "utf8"));
     const isTabel = (s: string) => /^\s*CREATE\s+TABLE/i.test(s);
     for (const sql of [...semua.filter(isTabel), ...semua.filter((s) => !isTabel(s))]) {

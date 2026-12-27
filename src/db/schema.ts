@@ -13,6 +13,8 @@ const now = sql`(CURRENT_TIMESTAMP)`;
  * Hak tulis Teman Rara terbatas pada:
  *   - INSERT ke tenant_complain (pengaduan dari penghuni)
  *   - UPDATE active_tenant.email dan active_tenant.no_hp (edit profil)
+ *   - UPDATE pelanggaran_peraturan.keberatan_pada dan keberatan_alasan (banding)
+ *   - INSERT ke audit_log (jejak banding)
  * Selain itu baca saja.
  * ========================================================================== */
 
@@ -227,6 +229,78 @@ export const feedback = sqliteTable("feedback", {
   deskripsi: text("deskripsi"),
   status: text("status"),
   reported_at: text("reported_at"),
+});
+
+/** Catatan pelanggaran penghuni. Waktu berupa string WIB `YYYY-MM-DD HH:MM`. */
+export const pelanggaranPeraturan = sqliteTable("pelanggaran_peraturan", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  tanggal: text("tanggal").notNull(),
+  id_penghuni: text("id_penghuni").notNull(),
+  jenis: text("jenis").notNull(),
+  deskripsi: text("deskripsi").notNull(),
+  tindakan: text("tindakan"),
+  dicatat_oleh: text("dicatat_oleh"),
+  created_at: text("created_at").default(now),
+  aturan_id: integer("aturan_id"),
+  kode: text("kode"),
+  poin: integer("poin"),
+  poin_eskalasi: integer("poin_eskalasi"),
+  jendela_eskalasi_hari: integer("jendela_eskalasi_hari"),
+  jumlah_satuan: integer("jumlah_satuan"),
+  denda_satuan: integer("denda_satuan"),
+  masa_hangus_hari: integer("masa_hangus_hari"),
+  hari_bersih: integer("hari_bersih"),
+  poin_turun: integer("poin_turun"),
+  jam: text("jam"),
+  area: text("area"),
+  bukti_url: text("bukti_url"),
+  saksi: text("saksi"),
+  diberitahu_pada: text("diberitahu_pada"),
+  keberatan_pada: text("keberatan_pada"),
+  keberatan_alasan: text("keberatan_alasan"),
+  status: text("status", { enum: ["dicatat", "berlaku", "dibatalkan"] }),
+  diputus_oleh: text("diputus_oleh"),
+  diputus_pada: text("diputus_pada"),
+  void_pada: text("void_pada"),
+  void_oleh: text("void_oleh"),
+  void_alasan: text("void_alasan"),
+  surat_langsung: integer("surat_langsung"),
+  berlaku_pada: text("berlaku_pada"),
+  tangga_salinan: text("tangga_salinan"),
+});
+
+export const sanksiPenghuni = sqliteTable("sanksi_penghuni", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  id_penghuni: text("id_penghuni").notNull(),
+  pelanggaran_id: integer("pelanggaran_id").notNull(),
+  jenis: text("jenis", { enum: ["tangga", "langsung", "satuan"] }).notNull(),
+  ambang: integer("ambang").notNull().default(0),
+  nama: text("nama").notNull(),
+  denda: integer("denda").notNull().default(0),
+  jatuh_tempo: text("jatuh_tempo"),
+  status: text("status", { enum: ["belum_dilaksanakan", "selesai", "dibatalkan"] })
+    .notNull()
+    .default("belum_dilaksanakan"),
+  dibayar_pada: text("dibayar_pada"),
+  jurnal_id: integer("jurnal_id"),
+  dipertahankan: integer("dipertahankan").notNull().default(0),
+});
+
+export const auditLog = sqliteTable("audit_log", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  ts: text("ts").notNull().default(now),
+  request_id: text("request_id"),
+  username: text("username"),
+  role: text("role"),
+  module_id: text("module_id"),
+  action: text("action", { enum: ["CREATE", "UPDATE"] }),
+  target: text("target"),
+  row_ref: integer("row_ref"),
+  old_data: text("old_data"),
+  new_data: text("new_data"),
+  duration_sec: real("duration_sec"),
+  status: text("status", { enum: ["sukses", "gagal"] }),
+  error: text("error"),
 });
 
 /* ==========================================================================
@@ -456,6 +530,17 @@ export const trCicilanReminderSync = sqliteTable(
 export type KategoriComplain = (typeof KATEGORI_COMPLAIN)[number];
 export type InvoiceSewaRow = typeof invoiceSewa.$inferSelect;
 export type TenantComplainRow = typeof tenantComplain.$inferSelect;
+
+/** Guard push pelanggaran. Lihat db/migrations/015. */
+export const trPelanggaranSync = sqliteTable(
+  "tr_pelanggaran_sync",
+  {
+    pelanggaranId: integer("pelanggaran_id").notNull(),
+    peristiwa: text("peristiwa", { enum: ["baru", "putusan"] }).notNull(),
+    createdAt: text("created_at").notNull().default(now),
+  },
+  (t) => [primaryKey({ columns: [t.pelanggaranId, t.peristiwa] })],
+);
 
 /** Rate limit fixed-window berbasis DB. Dikelola db/migrations/008_rate_limit.sql. */
 export const trRateLimit = sqliteTable(
