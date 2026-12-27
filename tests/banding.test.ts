@@ -84,6 +84,7 @@ describe("ajukanBanding", () => {
     const audit = await uji.db.select().from(auditLog);
     expect(audit).toHaveLength(1);
     expect(audit[0]).toMatchObject({
+      ts: "2027-01-10T03:00:00.000Z",
       role: "penghuni",
       module_id: "pelanggaran-peraturan",
       action: "UPDATE",

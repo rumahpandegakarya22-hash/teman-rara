@@ -69,6 +69,30 @@ describe("GET /api/pelanggaran/[id]/bukti", () => {
     expect(ambilGambar).not.toHaveBeenCalled();
   });
 
+  it("200 untuk bukti R2 dari aplikasi operasional", async () => {
+    const id = `r2_pelanggaran_${"0af9".repeat(8)}`;
+    getBuktiUrl.mockResolvedValue(`/api/ops/berkas/${id}`);
+    expect((await panggil()).status).toBe(200);
+    expect(ambilGambar).toHaveBeenCalledWith(id);
+  });
+
+  it.each([
+    `/api/ops/berkas/r2_penghuni_${"c".repeat(32)}`,
+    `/api/ops/berkas/r2_pelanggaran_${"c".repeat(31)}`,
+    `/api/ops/berkas/r2_pelanggaran_${"C".repeat(32)}`,
+    `/api/ops/berkas/r2_pelanggaran_${"c".repeat(32)}/../r2_penghuni_${"c".repeat(32)}`,
+    `https://evil.example/api/ops/berkas/r2_pelanggaran_${"c".repeat(32)}`,
+    "/api/ops/berkas/AbC_123-xyz99",
+  ])("404 tanpa mengambil berkas untuk %s, dicatat tanpa URL", async (url) => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    getBuktiUrl.mockResolvedValue(url);
+    expect((await panggil()).status).toBe(404);
+    expect(ambilGambar).not.toHaveBeenCalled();
+    expect(log).toHaveBeenCalledWith("[bukti] bentuk tautan tidak dikenal pada catatan 7");
+    expect(JSON.stringify(log.mock.calls)).not.toContain(url);
+    log.mockRestore();
+  });
+
   it("404 untuk tipe yang tidak diizinkan", async () => {
     ambilGambar.mockResolvedValue({ buffer: Buffer.from("<script>"), mime: "text/html" });
     expect((await panggil()).status).toBe(404);

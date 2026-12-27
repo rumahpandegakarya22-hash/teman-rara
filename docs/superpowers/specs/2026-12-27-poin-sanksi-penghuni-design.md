@@ -25,12 +25,14 @@ Sebuah catatan tampil hanya bila: milik penghuni yang login, sudah `diberitahu_p
 - Status: `Bisa dibanding sampai ...`, `Banding diproses`, `Berlaku`, `Banding diterima`, `Dibatalkan`.
 - `dicatat` yang sudah lewat batas banding tanpa keberatan dianggap `Berlaku` (Ops baru menuliskannya saat halamannya dibuka).
 
-Tidak pernah dikirim ke browser: saksi, pelapor, pencatat, tautan Drive asli, alasan void (diputuskan 27 Des).
+Tidak pernah dikirim ke browser: saksi, pelapor, pencatat, tautan berkas asli, alasan void (diputuskan 27 Des).
 
 ### Foto bukti
 - Rute `/api/pelanggaran/[id]/bukti`, `id` = nomor catatan, bukan ID berkas.
 - Rute mengecek catatan itu milik penghuni yang login dan memang tampil baginya, lalu mengambil ID berkas dari `bukti_url` dan mengalirkannya. Hanya JPG, PNG, PDF.
-- Berkas bukti ada di folder Drive yang sama dengan dokumen penghuni, jadi izin ditentukan oleh catatan, bukan folder.
+- Unggahan bukti baru disimpan Ops di R2 (`bukti_url` = `/api/ops/berkas/r2_pelanggaran_<32 hex>`); catatan lama berupa tautan Drive. Hanya dua bentuk itu yang diterima.
+- Produksi wajib memakai bucket `R2_*` yang sama dengan Ops.
+- Berkas bukti Drive bisa berada di folder yang sama dengan dokumen penghuni, jadi izin ditentukan oleh catatan, bukan folder.
 - Token Teman Rara bisa membaca folder itu (dicek dengan env lokal; env produksi belum dicek). Ops tidak diubah.
 
 ### Menjaga pelapor tetap anonim

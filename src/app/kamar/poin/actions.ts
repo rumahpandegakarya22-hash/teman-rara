@@ -66,6 +66,7 @@ export async function ajukanBanding(_prev: BandingState, formData: FormData): Pr
 
   try {
     await db.insert(auditLog).values({
+      ts: new Date().toISOString(),
       username: penghuni.id_penghuni,
       role: "penghuni",
       module_id: "pelanggaran-peraturan",

@@ -165,6 +165,18 @@ describe("getPoinPenghuni", () => {
     expect((await baca()).sanksi).toEqual([]);
   });
 
+  it("sanksi catatan void tidak dikirim, termasuk yang sudah selesai", async () => {
+    const id = await catat({ void_pada: "2027-01-06 09:00" });
+    await uji.db.insert(sanksiPenghuni).values({
+      id_penghuni: SAYA,
+      pelanggaran_id: id,
+      jenis: "tangga",
+      nama: "Surat teguran",
+      status: "selesai",
+    });
+    expect((await baca()).sanksi).toEqual([]);
+  });
+
   it("tidak bocor", async () => {
     await catat({
       saksi: "RAHASIA-SAKSI",

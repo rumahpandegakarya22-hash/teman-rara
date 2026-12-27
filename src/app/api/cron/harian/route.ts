@@ -44,7 +44,7 @@ export async function GET(request: Request) {
   const jobs = [
     { kunci: "pengingat_jatuh_tempo", nama: "pengingat jatuh tempo", job: jalankanPengingatJatuhTempo },
     { kunci: "sinkron_pengaduan", nama: "sinkron pengaduan", job: sinkronStatusPengaduan },
-    // Gagal selama migrasi 015 belum dijalankan di database produksi.
+    // Tanpa migrasi 015, gagal hanya setelah poin_berlaku_sejak diisi.
     { kunci: "sinkron_pelanggaran", nama: "sinkron pelanggaran", job: () => sinkronPelanggaran() },
   ];
   const selesai = await Promise.allSettled(jobs.map(({ nama, job }) => cobaUlang<object>(nama, job)));

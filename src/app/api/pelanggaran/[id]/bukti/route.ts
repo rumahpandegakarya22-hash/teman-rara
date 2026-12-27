@@ -8,7 +8,13 @@ export const dynamic = "force-dynamic";
 const tolak = (error: string, status: number) => NextResponse.json({ error }, { status });
 const tidakAda = () => tolak("Berkas tidak ditemukan", 404);
 
-function idDrive(mentah: string): string | null {
+// Jenis dikunci: r2_penghuni_ (scan identitas) dan jenis lain tidak boleh lolos.
+const BUKTI_R2 = /^\/api\/ops\/berkas\/(r2_pelanggaran_[0-9a-f]{32})$/;
+
+/** Unggahan baru ada di R2, catatan lama berupa tautan Drive. */
+function idBerkas(mentah: string): string | null {
+  const r2 = BUKTI_R2.exec(mentah)?.[1];
+  if (r2) return r2;
   if (!URL.canParse(mentah)) return null;
   const url = new URL(mentah);
   if (url.hostname !== "drive.google.com" && url.hostname !== "docs.google.com") return null;
@@ -24,8 +30,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (!/^\d{1,9}$/.test(id)) return tolak("Berkas tidak valid", 400);
 
   const mentah = await getBuktiUrl(penghuni.id_penghuni, Number(id));
-  const fileId = mentah && idDrive(mentah);
-  if (!fileId) return tidakAda();
+  const fileId = mentah && idBerkas(mentah);
+  if (!fileId) {
+    if (mentah) console.error(`[bukti] bentuk tautan tidak dikenal pada catatan ${id}`);
+    return tidakAda();
+  }
 
   try {
     const { buffer, mime } = await ambilGambar(fileId);

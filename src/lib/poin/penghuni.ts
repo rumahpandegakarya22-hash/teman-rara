@@ -125,7 +125,8 @@ export async function getPoinPenghuni(idPenghuni: string, sekarang: Date = new D
     .where(
       and(
         eq(s.id_penghuni, idPenghuni),
-        inArray(s.pelanggaran_id, baris.map((b) => b.id)),
+        // Void di Ops membiarkan sanksi 'selesai' tetapi mengabaikannya.
+        inArray(s.pelanggaran_id, baris.filter((b) => !b.voidPada).map((b) => b.id)),
         ne(s.status, "dibatalkan"), // sanksi yang diabaikan owner: tidak pernah sampai ke penghuni
       ),
     )
