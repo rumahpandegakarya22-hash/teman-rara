@@ -18,7 +18,8 @@ Urutan dan statusnya:
 | 012_survey_kontrak | Exit survey, feedback rutin, kontrak | |
 | 013_masukan_anonim | Masukan dan feedback anonim, rebuild exit survey, tiga kolom `tenant_complain` | Sekali jalan lewat `scripts/migrasi.mjs`; bila diulang gagal utuh |
 | 014_pengingat_cicilan | Guard pengingat jatuh tempo cicilan | Idempoten |
+| 015_pelanggaran_sync | Guard push pelanggaran | Idempoten |
 
 Produksi: `node --env-file=.env scripts/migrasi.mjs db/migrations/NNN_nama.sql --ya-ini-produksi`.
 Replika lokal: `npm run db:replika` (daftar file ada di `scripts/setup-replika.mjs`).
-Nomor berikutnya: 015.
+Nomor berikutnya: 016.

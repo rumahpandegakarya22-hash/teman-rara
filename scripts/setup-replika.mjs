@@ -45,6 +45,7 @@ function pecahStatement(sql) {
 // diulang: `node scripts/setup-replika.mjs --hanya-003`.
 const hanyaTr = process.argv.includes("--hanya-tr");
 const migrasiTr = [
+  "db/migrations/_replika_003_poin.sql",
   "db/migrations/003_teman_rara.sql",
   "db/migrations/004_pendaftaran.sql",
   "db/migrations/005_pengingat_jatuh_tempo.sql",
@@ -54,6 +55,7 @@ const migrasiTr = [
   "db/migrations/012_survey_kontrak.sql",
   "db/migrations/013_masukan_anonim.sql",
   "db/migrations/014_pengingat_cicilan.sql",
+  "db/migrations/015_pelanggaran_sync.sql",
   "db/migrations/_replika_002_ops_kolom.sql",
 ];
 const berkas = hanyaTr
