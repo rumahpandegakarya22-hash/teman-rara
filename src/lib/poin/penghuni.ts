@@ -46,7 +46,7 @@ export async function bacaParameter() {
 }
 
 /** Satu-satunya aturan "catatan tampil bagi penghuni". */
-const tampil = (idPenghuni: string, berlakuSejak: string) =>
+export const tampil = (idPenghuni: string, berlakuSejak: string) =>
   and(
     eq(p.id_penghuni, idPenghuni),
     isNotNull(p.status),
