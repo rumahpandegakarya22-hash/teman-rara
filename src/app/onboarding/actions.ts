@@ -36,7 +36,7 @@ export async function klaimAkun(_prev: OnboardingState, formData: FormData): Pro
   const ip = ambilIp(await headers());
   const [perAkun, perIp] = await Promise.all([
     cobaPakai(`klaim-user:${user.id}`, 5, 900, undefined, "tutup"),
-    cobaPakai(`klaim-ip:${ip}`, 20, 3600, undefined, "tutup"),
+    cobaPakai(`klaim-ip:${ip}`, 120, 3600, undefined, "tutup"),
   ]);
   if (!perAkun.ok || !perIp.ok) {
     return { error: "Terlalu banyak percobaan. Coba lagi 15 menit lagi atau hubungi pengelola." };

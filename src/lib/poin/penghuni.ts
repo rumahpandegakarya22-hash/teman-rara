@@ -57,7 +57,11 @@ export const tampilSemua = (berlakuSejak: string) =>
 export const tampil = (idPenghuni: string, berlakuSejak: string) =>
   and(eq(p.id_penghuni, idPenghuni), tampilSemua(berlakuSejak));
 
-export async function getPoinPenghuni(idPenghuni: string, sekarang: Date = new Date()): Promise<PoinPenghuni | null> {
+export async function getPoinPenghuni(
+  idPenghuni: string,
+  sekarang: Date = new Date(),
+  denganSanksi = true,
+): Promise<PoinPenghuni | null> {
   const { berlakuSejak, jamKeberatan } = await bacaParameter();
   if (!berlakuSejak) return null;
   const kini = waktuWIB(sekarang);
@@ -119,14 +123,15 @@ export async function getPoinPenghuni(idPenghuni: string, sekarang: Date = new D
   const dihitung = catatanDihitung(semua, hariIni, berlakuSejak);
   const { total, rincian } = poinAktif(semua, hariIni, berlakuSejak);
 
-  const sanksi = await db
+  const idBerlaku = baris.filter((b) => !b.voidPada).map((b) => b.id);
+  const sanksi = !denganSanksi || idBerlaku.length === 0 ? [] : await db
     .select({ id: s.id, nama: s.nama, denda: s.denda, jatuhTempo: s.jatuh_tempo, status: s.status })
     .from(s)
     .where(
       and(
         eq(s.id_penghuni, idPenghuni),
         // Void di Ops membiarkan sanksi 'selesai' tetapi mengabaikannya.
-        inArray(s.pelanggaran_id, baris.filter((b) => !b.voidPada).map((b) => b.id)),
+        inArray(s.pelanggaran_id, idBerlaku),
         ne(s.status, "dibatalkan"), // sanksi yang diabaikan owner: tidak pernah sampai ke penghuni
       ),
     )
@@ -152,7 +157,8 @@ export async function getPoinPenghuni(idPenghuni: string, sekarang: Date = new D
 
 export async function ringkasPoin(idPenghuni: string): Promise<{ total: number } | null> {
   try {
-    const poin = await getPoinPenghuni(idPenghuni);
+    // Halaman Kamar hanya menampilkan total, jadi sanksi tidak dikueri.
+    const poin = await getPoinPenghuni(idPenghuni, new Date(), false);
     return poin && { total: poin.total };
   } catch (e) {
     console.error("[poin] gagal memuat ringkasan:", e instanceof Error ? e.message : e);
