@@ -1,5 +1,5 @@
 // Uji lapisan data dasbor tanpa sesi Clerk: buat penghuni + tagihan contoh,
-// lalu periksa query yang dipakai halaman /kamar. Jalankan: node --env-file=.env scripts/smoke-dasbor.mjs
+// lalu periksa query yang dipakai halaman /kamar. Jalankan: node --env-file=.env.local scripts/smoke-dasbor.mjs
 import { createClient } from "@libsql/client";
 import { wajibIzinProduksi } from "./_guard.mjs";
 

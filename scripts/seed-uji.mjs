@@ -1,6 +1,6 @@
 // Isi replika lokal dengan data uji: kamar, penghuni via trigger check-in,
 // dan satu tagihan. Hanya untuk DB file lokal, tidak akan jalan di Turso.
-// Jalankan: node --env-file=.env scripts/seed-uji.mjs
+// Jalankan: node --env-file=.env.local scripts/seed-uji.mjs
 import { createClient } from "@libsql/client";
 
 const url = process.env.DATABASE_URL;

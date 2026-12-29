@@ -1,7 +1,7 @@
 // Uji integrasi lapisan data Teman Rara terhadap replika skema produksi.
 // Menguji hal yang tidak butuh sesi Clerk: klaim akun, baca dasbor, kirim
 // pengaduan, deteksi perubahan status, dan pemutusan akses saat check-out.
-// Jalankan: node --env-file=.env scripts/smoke-integrasi.mjs
+// Jalankan: node --env-file=.env.local scripts/smoke-integrasi.mjs
 import { createClient } from "@libsql/client";
 
 const url = process.env.DATABASE_URL;

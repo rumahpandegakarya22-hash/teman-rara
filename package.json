@@ -10,13 +10,13 @@
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
-    "db:replika": "node --env-file=.env scripts/setup-replika.mjs",
-    "db:seed": "tsx --env-file=.env src/db/seed.ts",
-    "db:seed-uji": "node --env-file=.env scripts/seed-uji.mjs",
+    "db:replika": "node --env-file=.env.local scripts/setup-replika.mjs",
+    "db:seed": "tsx --env-file=.env.local src/db/seed.ts",
+    "db:seed-uji": "node --env-file=.env.local scripts/seed-uji.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:cek-skema": "tsx scripts/cek-skema.ts",
-    "klaim:reset": "tsx --env-file=.env scripts/reset-klaim.ts"
+    "klaim:reset": "tsx --env-file=.env.local scripts/reset-klaim.ts"
   },
   "dependencies": {
     "@block65/webcrypto-web-push": "^2.0.0",

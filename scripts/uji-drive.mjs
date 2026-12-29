@@ -2,12 +2,12 @@
 // round-trip upload -> download -> cocokkan byte -> hapus.
 // Pakai dotenv supaya nilai multi-line/berkutip ke-parse benar.
 //
-// Jalankan: node scripts/uji-drive.mjs [path-env]   (default .env)
+// Jalankan: node scripts/uji-drive.mjs [path-env]   (default .env.local)
 import dotenv from "dotenv";
 import { google } from "googleapis";
 import { Readable } from "node:stream";
 
-dotenv.config({ path: process.argv[2] || ".env" });
+dotenv.config({ path: process.argv[2] || ".env.local" });
 
 const { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN } = process.env;
 if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET || !GOOGLE_REFRESH_TOKEN) {

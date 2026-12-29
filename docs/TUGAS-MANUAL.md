@@ -17,20 +17,20 @@ Perintah `turso` dan `npm` dijalankan dari terminal di folder `teman-rara`. Jang
 
 ## Tahap 1. Migrasi database (WAJIB sebelum deploy)
 
-Memakai skrip `scripts/migrasi.mjs` (tidak perlu Turso CLI; CLI-nya tidak mendukung Windows secara native). Skrip membaca `DATABASE_URL` dan token dari `.env`, yaitu database produksi.
+Memakai skrip `scripts/migrasi.mjs` (tidak perlu Turso CLI; CLI-nya tidak mendukung Windows secara native). Skrip membaca `DATABASE_URL` dan token dari `.env.local`, yaitu database produksi.
 
 - [ ] Cek keadaan sekarang (hanya membaca):
   ```bash
-  node --env-file=.env scripts/migrasi.mjs --cek
+  node --env-file=.env.local scripts/migrasi.mjs --cek
   ```
   Sebelum migrasi harus keluar `BELUM tr_rate_limit`.
 - [ ] Jalankan migrasi rate limit:
   ```bash
-  node --env-file=.env scripts/migrasi.mjs db/migrations/008_rate_limit.sql --ya-ini-produksi
+  node --env-file=.env.local scripts/migrasi.mjs db/migrations/008_rate_limit.sql --ya-ini-produksi
   ```
 - [ ] Cek ulang. Harus keluar `ADA tr_rate_limit`:
   ```bash
-  node --env-file=.env scripts/migrasi.mjs --cek
+  node --env-file=.env.local scripts/migrasi.mjs --cek
   ```
 
 (Alternatif tanpa terminal: dashboard Turso → database → *SQL console/Shell*, tempel isi file SQL.)

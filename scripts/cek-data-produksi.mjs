@@ -1,6 +1,6 @@
 // Periksa kecocokan data yang dibutuhkan Teman Rara. Baca saja, tidak menulis
 // apa pun, jadi aman dijalankan terhadap Turso produksi.
-// Jalankan: node --env-file=.env scripts/cek-data-produksi.mjs
+// Jalankan: node --env-file=.env.local scripts/cek-data-produksi.mjs
 import { createClient } from "@libsql/client";
 
 const db = createClient({
