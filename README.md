@@ -100,17 +100,10 @@ Kategori mengikuti `CHECK(category)` di `tenant_complain` dan tidak boleh
 menyimpang: Internet, Listrik, Air, AC, kebersihan, Keamanan, Fasilitas,
 Pelayanan, Lainnya.
 
-## Peran pengelola
-
-Tandai akun di dashboard Clerk, Public metadata:
-
-```json
-{ "role": "pengelola" }
-```
+## Endpoint cron
 
 | Endpoint | Fungsi |
 |---|---|
-| `POST /api/announcements` | Pasang pengumuman atau peraturan, kirim push ke semua |
 | `GET /api/cron/harian` | Gabungan sinkron pengaduan + pengingat jatuh tempo H-3 (auth: `CRON_SECRET`) |
 
 Status pengaduan diubah lewat dashboard existing, bukan dari sini.
