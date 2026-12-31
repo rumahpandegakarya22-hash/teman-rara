@@ -1,15 +1,14 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
-import { useFormStatus } from "react-dom";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { AlertCircle, Camera, CheckCircle2, ImageIcon, X } from "lucide-react";
+import { kirimTanpaReset } from "@/lib/kirim-tanpa-reset";
 import { unggahBukti, type UploadState } from "@/app/kamar/actions";
 import { UploadCardShell } from "@/components/ui/file-upload-card";
 import { FlowButton } from "@/components/ui/flow-button";
 import { kompresGambar } from "@/lib/kompres-gambar";
 
-function SubmitButton({ aktif }: { aktif: boolean }) {
-  const { pending } = useFormStatus();
+function SubmitButton({ aktif, pending }: { aktif: boolean; pending: boolean }) {
   return (
     <FlowButton
       type="submit"
@@ -22,7 +21,7 @@ function SubmitButton({ aktif }: { aktif: boolean }) {
 }
 
 export default function UploadBukti({ invoiceSewaId }: { invoiceSewaId: number }) {
-  const [state, action] = useActionState<UploadState, FormData>(unggahBukti, {});
+  const [state, action, mengirim] = useActionState<UploadState, FormData>(unggahBukti, {});
   const [pratinjau, setPratinjau] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -58,11 +57,16 @@ export default function UploadBukti({ invoiceSewaId }: { invoiceSewaId: number }
   // supaya tetap ikut FormData saat form disubmit.
   const jatuhkan = (files: File[]) => terima(files[0]);
 
-  const batal = () => {
+  const batal = () => formRef.current?.reset();
+
+  const buangPratinjau = () => {
     if (pratinjau) URL.revokeObjectURL(pratinjau);
     setPratinjau(null);
-    formRef.current?.reset();
   };
+
+  useEffect(() => {
+    if (state.sukses) formRef.current?.reset();
+  }, [state]);
 
   return (
     <section className="rounded-lg border border-line bg-raised p-5 elev-1">
@@ -84,7 +88,7 @@ export default function UploadBukti({ invoiceSewaId }: { invoiceSewaId: number }
         </p>
       )}
 
-      <form ref={formRef} action={action}>
+      <form ref={formRef} action={action} onSubmit={kirimTanpaReset(action)} onReset={buangPratinjau}>
         <input type="hidden" name="invoice_sewa_id" value={invoiceSewaId} />
 
         <input
@@ -152,7 +156,7 @@ export default function UploadBukti({ invoiceSewaId }: { invoiceSewaId: number }
             >
               Batal
             </button>
-            <SubmitButton aktif={!!pratinjau} />
+            <SubmitButton aktif={!!pratinjau} pending={mengirim} />
           </div>
         )}
       </form>
