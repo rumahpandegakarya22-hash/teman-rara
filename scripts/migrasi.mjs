@@ -1,6 +1,6 @@
 // Jalankan file migrasi tr_* ke DATABASE_URL (tanpa perlu Turso CLI).
-//   node --env-file=.env scripts/migrasi.mjs db/migrations/008_rate_limit.sql --ya-ini-produksi
-//   node --env-file=.env scripts/migrasi.mjs --cek     (hanya cek tabel yang dibutuhkan)
+//   node --env-file=.env.local scripts/migrasi.mjs db/migrations/008_rate_limit.sql --ya-ini-produksi
+//   node --env-file=.env.local scripts/migrasi.mjs --cek     (hanya cek tabel yang dibutuhkan)
 // Hanya menerima file bernomor (008_..., 009_...), bukan _replika_*. Tiap file
 // dijalankan dalam satu transaksi. 013 sengaja gagal utuh bila diulang.
 import { readFileSync } from "node:fs";
@@ -29,7 +29,7 @@ async function main() {
   }
   const file = process.argv.slice(2).find((a) => !a.startsWith("--"));
   if (!file || !/(^|[\/])\d{3}_[\w]+\.sql$/.test(file)) {
-    console.error("Pakai: node --env-file=.env scripts/migrasi.mjs db/migrations/NNN_nama.sql --ya-ini-produksi");
+    console.error("Pakai: node --env-file=.env.local scripts/migrasi.mjs db/migrations/NNN_nama.sql --ya-ini-produksi");
     process.exit(1);
   }
   wajibIzinProduksi();

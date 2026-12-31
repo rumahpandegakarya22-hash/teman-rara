@@ -48,9 +48,11 @@ export async function klaimAkun(_prev: OnboardingState, formData: FormData): Pro
   }
   const { no_kamar, no_hp, nama } = parsed.data;
 
-  // Pesan gagal sengaja disamakan untuk semua sebab, supaya tidak bisa dipakai
-  // menebak kamar mana yang terisi atau nomor HP siapa yang terdaftar.
-  const gagal = { error: "Data tidak cocok dengan penghuni yang terdaftar. Pastikan nomor kamar, nama, nomor HP, dan email akun sama dengan data saat check-in." };
+  // Sebab penolakan hanya berupa nama isian, tanpa nomor atau email.
+  const tolak = (sebab: string, error: string) => {
+    console.warn(`[klaim] ditolak kamar=${no_kamar} sebab=${sebab}`);
+    return { error };
+  };
 
   try {
     const [penghuni] = await db
@@ -65,14 +67,25 @@ export async function klaimAkun(_prev: OnboardingState, formData: FormData): Pro
       .where(eq(activeTenant.no_kamar, no_kamar))
       .limit(1);
 
-    if (!penghuni?.id_penghuni) return gagal;
-    const idPenghuni = penghuni.id_penghuni;
-    if (!hpSama(penghuni.no_hp, no_hp)) return gagal;
-    if (!namaSama(nama, penghuni.nama, penghuni.panggilan)) return gagal;
     const emailTerverifikasi = user.emailAddresses
       .filter((e) => e.verification?.status === "verified")
       .map((e) => e.emailAddress);
-    if (!emailTerverifikasi.some((e) => emailSama(e, penghuni.email))) return gagal;
+    // Email diperiksa lebih dulu. Sebelum lolos, pesannya sama untuk "kamar kosong" dan
+    // "email beda"; rincian nama/HP hanya untuk pemilik email kamar itu.
+    if (!penghuni?.id_penghuni || !emailTerverifikasi.some((e) => emailSama(e, penghuni.email))) {
+      return tolak(
+        penghuni?.id_penghuni ? "email" : "kamar",
+        `Email akun ini (${emailTerverifikasi[0] ?? "belum diverifikasi"}) tidak cocok dengan data check-in kamar ${no_kamar}. Periksa nomor kamar, atau masuk dengan email yang kamu berikan saat check-in.`,
+      );
+    }
+    const idPenghuni = penghuni.id_penghuni;
+    const salah = [
+      !namaSama(nama, penghuni.nama, penghuni.panggilan) && "Nama",
+      !hpSama(penghuni.no_hp, no_hp) && "Nomor HP",
+    ].filter(Boolean);
+    if (salah.length) {
+      return tolak(salah.join("+"), `${salah.join(" dan ")} tidak sama dengan data saat check-in. Perbaiki, atau hubungi pengelola.`);
+    }
 
     const [sudahDiklaim] = await db
       .select({ clerk_user_id: trAccount.clerk_user_id })
@@ -81,7 +94,7 @@ export async function klaimAkun(_prev: OnboardingState, formData: FormData): Pro
       .limit(1);
 
     if (sudahDiklaim && sudahDiklaim.clerk_user_id !== user.id) {
-      return { error: "Kamar ini sudah tertaut ke akun lain. Hubungi pengelola kalau ini keliru." };
+      return tolak("sudah-tertaut", "Kamar ini sudah tertaut ke akun lain. Hubungi pengelola kalau ini keliru.");
     }
 
     // Klaim ulang oleh akun yang sama (mis. tombol ditekan dua kali) tidak dianggap error.
@@ -100,7 +113,7 @@ export async function klaimAkun(_prev: OnboardingState, formData: FormData): Pro
           .where(eq(activeTenant.id_penghuni, tautanLama.id_penghuni))
           .limit(1);
         if (masihAktif) {
-          return { error: "Akun ini sudah tertaut ke kamar lain. Hubungi pengelola kalau ini keliru." };
+          return tolak("akun-di-kamar-lain", "Akun ini sudah tertaut ke kamar lain. Hubungi pengelola kalau ini keliru.");
         }
       }
       await db.batch([
@@ -108,7 +121,8 @@ export async function klaimAkun(_prev: OnboardingState, formData: FormData): Pro
         db.insert(trAccount).values({ id_penghuni: idPenghuni, clerk_user_id: user.id }),
       ]);
     }
-  } catch {
+  } catch (e) {
+    console.error("[klaim] galat", e instanceof Error ? e.message : e);
     return { error: "Gagal menyimpan data. Coba lagi sebentar." };
   }
 

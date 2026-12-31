@@ -20,6 +20,6 @@ Urutan dan statusnya:
 | 014_pengingat_cicilan | Guard pengingat jatuh tempo cicilan | Idempoten |
 | 015_pelanggaran_sync | Guard push pelanggaran | Idempoten |
 
-Produksi: `node --env-file=.env scripts/migrasi.mjs db/migrations/NNN_nama.sql --ya-ini-produksi`.
+Produksi: `node --env-file=.env.local scripts/migrasi.mjs db/migrations/NNN_nama.sql --ya-ini-produksi`.
 Replika lokal: `npm run db:replika` (daftar file ada di `scripts/setup-replika.mjs`).
 Nomor berikutnya: 016.

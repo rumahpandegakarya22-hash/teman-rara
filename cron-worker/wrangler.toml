@@ -19,7 +19,7 @@ enabled = true
 crons = ["*/15 * * * *"]
 
 [vars]
-CRON_TARGET_URL = "https://teman-rara.rumahpandegakarya22.workers.dev/api/cron/harian"
+CRON_TARGET_URL = "https://temanrara.kosttigadara.my.id/api/cron/harian"
 
 # CRON_SECRET TIDAK ditaruh di sini karena file ini biasanya masuk git.
 # Set lewat: wrangler secret put CRON_SECRET

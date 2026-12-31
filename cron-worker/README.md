@@ -23,7 +23,7 @@ npm install
    npx wrangler secret put CRON_SECRET
    ```
    Isi dengan nilai `CRON_SECRET` yang sama persis dengan yang dipakai
-   aplikasi utama (lihat `.env` di root `teman-rara/`).
+   aplikasi utama (lihat `.env.local` di root `teman-rara/`).
 4. Deploy:
    ```bash
    npm run deploy

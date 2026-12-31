@@ -1,6 +1,6 @@
 // Bangun replika lokal skema produksi supaya Teman Rara bisa diuji tanpa
 // menyentuh Turso. Menjalankan snapshot skema existing, lalu migrasi tr_*.
-// Jalankan: node --env-file=.env scripts/setup-replika.mjs
+// Jalankan: node --env-file=.env.local scripts/setup-replika.mjs
 import { createClient } from "@libsql/client";
 import { readFileSync } from "node:fs";
 

@@ -19,7 +19,7 @@ Pengembangan memakai replika skema produksi di file SQLite, bukan Turso:
 
 ```bash
 npm install
-cp .env.example .env
+cp .env.example .env.local
 npm run db:replika
 npm run db:seed-uji
 npm run db:seed
@@ -100,17 +100,10 @@ Kategori mengikuti `CHECK(category)` di `tenant_complain` dan tidak boleh
 menyimpang: Internet, Listrik, Air, AC, kebersihan, Keamanan, Fasilitas,
 Pelayanan, Lainnya.
 
-## Peran pengelola
-
-Tandai akun di dashboard Clerk, Public metadata:
-
-```json
-{ "role": "pengelola" }
-```
+## Endpoint cron
 
 | Endpoint | Fungsi |
 |---|---|
-| `POST /api/announcements` | Pasang pengumuman atau peraturan, kirim push ke semua |
 | `GET /api/cron/harian` | Gabungan sinkron pengaduan + pengingat jatuh tempo H-3 (auth: `CRON_SECRET`) |
 
 Status pengaduan diubah lewat dashboard existing, bukan dari sini.
@@ -120,7 +113,7 @@ Status pengaduan diubah lewat dashboard existing, bukan dari sini.
 - **Migrasi**: urutan dan cara menjalankan ada di `db/migrations/README.md`.
 - **Clerk**: isi `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` dan `CLERK_SECRET_KEY`.
   Aplikasi operasional sudah memakai Clerk, gunakan instance yang sama.
-- **Web Push**: `npx web-push generate-vapid-keys`, isi `.env`.
+- **Web Push**: `npx web-push generate-vapid-keys`, isi `.env.local`.
 - **Masukan anonim**: isi `ANONIM_SECRET` (acak, minimal 32 karakter) di env/secret
   server, jangan di-commit. Dipakai membuat kode samaran pengirim; kalau diganti,
   masukan anonim lama tidak lagi dikenali sebagai milik pengirimnya.
