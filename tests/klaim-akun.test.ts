@@ -26,7 +26,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const UMUM = /tidak cocok/;
+const EMAIL = /tidak cocok dengan data check-in/;
 
 async function penghuni(id: string, noKamar: number, hp: string, email: string, panggilan?: string) {
   await uji.db.insert(kamar).values({ id_kamar: `K${noKamar}`, no_kamar: noKamar });
@@ -86,11 +86,15 @@ describe("klaimAkun lewat email terverifikasi", () => {
     expect(await klaim(form("2", "082222222222", "Bud"))).toEqual({ redirect: "/kamar" });
   });
 
-  it("email Clerk tidak sama dengan data penghuni: ditolak, pesan seragam", async () => {
+  it("email Clerk tidak sama dengan data penghuni: ditolak; nama/HP tidak dibocorkan", async () => {
     clerkId = "c-beda";
     emailClerk = "orang.lain@contoh.com";
     await penghuni("P3", 3, "083333333333", "budi3@contoh.com");
-    expect(galat(await klaim(form("3", "083333333333", "Budi P3")))).toMatch(UMUM);
+    const beda = galat(await klaim(form("3", "080000000000", "Siapa Saja")));
+    expect(beda).toMatch(EMAIL);
+    expect(beda).not.toMatch(/Nama|Nomor HP/);
+    // Kamar kosong memberi pesan yang sama persis (selain nomornya).
+    expect(galat(await klaim(form("99", "083333333333", "Budi P3")))).toBe(beda?.replace("kamar 3.", "kamar 99."));
     expect(await akun("P3")).toHaveLength(0);
   });
 
@@ -99,7 +103,7 @@ describe("klaimAkun lewat email terverifikasi", () => {
     emailClerk = "budi4@contoh.com";
     statusEmail = "unverified";
     await penghuni("P4", 4, "084444444444", "budi4@contoh.com");
-    expect(galat(await klaim(form("4", "084444444444", "Budi P4")))).toMatch(UMUM);
+    expect(galat(await klaim(form("4", "084444444444", "Budi P4")))).toMatch(/belum diverifikasi/);
     expect(await akun("P4")).toHaveLength(0);
   });
 
@@ -107,8 +111,8 @@ describe("klaimAkun lewat email terverifikasi", () => {
     clerkId = "c-salah";
     emailClerk = "budi5@contoh.com";
     await penghuni("P5", 5, "085555555555", "budi5@contoh.com");
-    expect(galat(await klaim(form("5", "089999999999", "Budi P5")))).toMatch(UMUM);
-    expect(galat(await klaim(form("5", "085555555555", "Siapa Saja")))).toMatch(UMUM);
+    expect(galat(await klaim(form("5", "089999999999", "Budi P5")))).toMatch(/^Nomor HP tidak sama/);
+    expect(galat(await klaim(form("5", "085555555555", "Siapa Saja")))).toMatch(/^Nama tidak sama/);
     expect(await akun("P5")).toHaveLength(0);
   });
 
@@ -116,7 +120,7 @@ describe("klaimAkun lewat email terverifikasi", () => {
     clerkId = "c-kosong";
     emailClerk = "";
     await penghuni("P6", 6, "086666666666", "");
-    expect(galat(await klaim(form("6", "086666666666", "Budi P6")))).toMatch(UMUM);
+    expect(galat(await klaim(form("6", "086666666666", "Budi P6")))).toMatch(EMAIL);
   });
 
   it("kamar sudah tertaut ke akun lain: ditolak; akun yang sama boleh klaim ulang", async () => {
