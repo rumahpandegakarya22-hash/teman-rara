@@ -1,7 +1,6 @@
 "use client";
 
-import { useActionState, useRef, useState, useTransition } from "react";
-import { useFormStatus } from "react-dom";
+import { startTransition as startKirim, useActionState, useRef, useState, useTransition } from "react";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { cekKetersediaan, kirimPendaftaran, type KamarOpsi, type PendaftaranState } from "@/app/pendaftaran/actions";
 import { FileUploadCard } from "@/components/ui/file-upload-card";
@@ -15,8 +14,7 @@ import { hariIniWIB } from "@/lib/waktu";
 
 const LANGKAH = ["Ketersediaan", "Biodata", "Dokumen"];
 
-function SubmitButton({ terkunci }: { terkunci?: boolean }) {
-  const { pending } = useFormStatus();
+function SubmitButton({ pending, terkunci }: { pending: boolean; terkunci?: boolean }) {
   return (
     <FlowButton
       type="submit"
@@ -103,7 +101,7 @@ export default function FormPendaftaran({
   kontrak: boolean;
   captcha: string | null;
 }) {
-  const [state, action] = useActionState<PendaftaranState, FormData>(kirimPendaftaran, {});
+  const [state, action, mengirim] = useActionState<PendaftaranState, FormData>(kirimPendaftaran, {});
   const formRef = useRef<HTMLFormElement>(null);
   const biodataRef = useRef<HTMLDivElement>(null);
   const [pekerjaan, setPekerjaan] = useState("Mahasiswi");
@@ -164,7 +162,18 @@ export default function FormPendaftaran({
   }
 
   return (
-    <form ref={formRef} action={action} className="flex flex-col gap-6">
+    <form
+      ref={formRef}
+      action={action}
+      // React 19 mengosongkan form sesudah action selesai, termasuk saat server menolak.
+      // Mengirim sendiri lewat onSubmit membuat isian dan berkas tetap ada.
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        startKirim(() => action(data));
+      }}
+      className="flex flex-col gap-6"
+    >
       <ProgressIndicator steps={LANGKAH} currentIndex={langkah} />
 
       {state.error && (
@@ -473,7 +482,7 @@ export default function FormPendaftaran({
             Kembali
           </button>
           <div className="flex-[2]">
-            <SubmitButton terkunci={(kontrak && !setujuKontrak) || (!!captcha && !tokenCaptcha)} />
+            <SubmitButton pending={mengirim} terkunci={(kontrak && !setujuKontrak) || (!!captcha && !tokenCaptcha)} />
           </div>
         </div>
       </div>
