@@ -1,14 +1,13 @@
 "use client";
 
 import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
 import { AlertCircle, ShieldCheck } from "lucide-react";
+import { kirimTanpaReset } from "@/lib/kirim-tanpa-reset";
 import { klaimAkun, type OnboardingState } from "@/app/onboarding/actions";
 import { FlowButton } from "@/components/ui/flow-button";
 import { POLA_NAMA, POLA_NO_KAMAR, propsHp, saringAngka, saringNama, saringSaatDiketik } from "@/lib/isian";
 
-function SubmitButton() {
-  const { pending } = useFormStatus();
+function SubmitButton({ pending }: { pending: boolean }) {
   return (
     <FlowButton
       type="submit"
@@ -21,10 +20,10 @@ function SubmitButton() {
 }
 
 export default function OnboardingForm() {
-  const [state, action] = useActionState<OnboardingState, FormData>(klaimAkun, {});
+  const [state, action, mengirim] = useActionState<OnboardingState, FormData>(klaimAkun, {});
 
   return (
-    <form action={action} className="flex flex-col gap-5">
+    <form action={action} onSubmit={kirimTanpaReset(action)} className="flex flex-col gap-5">
       {state.error && (
         <p role="alert" className="flex items-start gap-2 rounded-md bg-red-100 p-4 t-body-sm text-red-600">
           <AlertCircle size={20} className="shrink-0" aria-hidden />
@@ -87,7 +86,7 @@ export default function OnboardingForm() {
         </p>
       </div>
 
-      <SubmitButton />
+      <SubmitButton pending={mengirim} />
 
       <p className="t-caption flex items-start gap-2 text-fg-secondary">
         <ShieldCheck size={16} className="mt-0.5 shrink-0" aria-hidden />

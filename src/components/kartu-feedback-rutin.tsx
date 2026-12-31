@@ -1,15 +1,14 @@
 "use client";
 
 import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
 import { AlertCircle, CheckCircle2, MessageSquareHeart } from "lucide-react";
+import { kirimTanpaReset } from "@/lib/kirim-tanpa-reset";
 import { kirimFeedbackRutin, type FeedbackState } from "@/app/feedback/actions";
 import KalimatAnonim from "@/components/kalimat-anonim";
 import RatingInput from "@/components/rating-input";
 import { FlowButton } from "@/components/ui/flow-button";
 
-function Kirim() {
-  const { pending } = useFormStatus();
+function Kirim({ pending }: { pending: boolean }) {
   return (
     <FlowButton
       type="submit"
@@ -22,7 +21,7 @@ function Kirim() {
 }
 
 export default function KartuFeedbackRutin() {
-  const [state, action] = useActionState<FeedbackState, FormData>(kirimFeedbackRutin, {});
+  const [state, action, mengirim] = useActionState<FeedbackState, FormData>(kirimFeedbackRutin, {});
 
   if (state.sukses) {
     return (
@@ -34,7 +33,7 @@ export default function KartuFeedbackRutin() {
   }
 
   return (
-    <form action={action} className="flex flex-col gap-4 rounded-lg border border-line bg-raised p-5 elev-1">
+    <form action={action} onSubmit={kirimTanpaReset(action)} className="flex flex-col gap-4 rounded-lg border border-line bg-raised p-5 elev-1">
       <h2 className="t-h3 flex items-center gap-2">
         <MessageSquareHeart size={20} className="text-action" aria-hidden />
         Bagaimana bulan ini?
@@ -55,7 +54,7 @@ export default function KartuFeedbackRutin() {
         placeholder="Komentar singkat (opsional)"
         className="w-full rounded-md border border-line bg-surface p-4 t-body focus:border-action"
       />
-      <Kirim />
+      <Kirim pending={mengirim} />
     </form>
   );
 }

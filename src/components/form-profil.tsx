@@ -1,15 +1,14 @@
 "use client";
 
 import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { kirimTanpaReset } from "@/lib/kirim-tanpa-reset";
 import { simpanProfil, type ProfilState } from "@/app/profil/actions";
 import { FlowButton } from "@/components/ui/flow-button";
 import { propsEmail, propsHp } from "@/lib/isian";
 import { normalisasiHp } from "@/lib/phone";
 
-function SubmitButton() {
-  const { pending } = useFormStatus();
+function SubmitButton({ pending }: { pending: boolean }) {
   return (
     <FlowButton
       type="submit"
@@ -30,10 +29,10 @@ export default function FormProfil({
   email: string;
   telepon: string;
 }) {
-  const [state, action] = useActionState<ProfilState, FormData>(simpanProfil, {});
+  const [state, action, mengirim] = useActionState<ProfilState, FormData>(simpanProfil, {});
 
   return (
-    <form action={action} className="flex flex-col gap-5">
+    <form action={action} onSubmit={kirimTanpaReset(action)} className="flex flex-col gap-5">
       {state.sukses && (
         <p role="status" className="flex items-start gap-2 rounded-md bg-[#E6F0E6] p-4 t-body-sm text-success">
           <CheckCircle2 size={20} className="shrink-0" aria-hidden />
@@ -88,7 +87,7 @@ export default function FormProfil({
         />
       </div>
 
-      <SubmitButton />
+      <SubmitButton pending={mengirim} />
     </form>
   );
 }

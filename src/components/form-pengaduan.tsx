@@ -1,9 +1,9 @@
 "use client";
 
 import { useActionState, useRef, useState } from "react";
-import { useFormStatus } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { AlertCircle, Camera, ImageIcon, X } from "lucide-react";
+import { kirimTanpaReset } from "@/lib/kirim-tanpa-reset";
 import { kirimPengaduan, type PengaduanState } from "@/app/pengaduan/actions";
 import {
   DESKRIPSI_JENIS,
@@ -65,8 +65,7 @@ function Pilihan<T extends string>({
   );
 }
 
-function SubmitButton({ jenis, identitas }: { jenis: JenisMasukan; identitas: boolean }) {
-  const { pending } = useFormStatus();
+function SubmitButton({ jenis, identitas, pending }: { jenis: JenisMasukan; identitas: boolean; pending: boolean }) {
   return (
     <FlowButton
       type="submit"
@@ -79,7 +78,7 @@ function SubmitButton({ jenis, identitas }: { jenis: JenisMasukan; identitas: bo
 }
 
 export default function FormPengaduan() {
-  const [state, action] = useActionState<PengaduanState, FormData>(kirimPengaduan, {});
+  const [state, action, mengirim] = useActionState<PengaduanState, FormData>(kirimPengaduan, {});
   const [jenis, setJenis] = useState<JenisMasukan>(JENIS_MASUKAN[0]);
   const [kelompok, setKelompok] = useState<Kelompok>("Fasilitas Umum");
   const [subkategori, setSubkategori] = useState(SUBKATEGORI["Fasilitas Umum"][0]);
@@ -133,7 +132,7 @@ export default function FormPengaduan() {
   };
 
   return (
-    <form action={kirim} className="flex flex-col gap-6">
+    <form action={kirim} onSubmit={kirimTanpaReset(kirim)} className="flex flex-col gap-6">
       <KalimatAnonim />
 
       {state.error && (
@@ -316,7 +315,7 @@ export default function FormPengaduan() {
         )}
       </div>
 
-      <SubmitButton jenis={jenis} identitas={identitas} />
+      <SubmitButton jenis={jenis} identitas={identitas} pending={mengirim} />
     </form>
   );
 }

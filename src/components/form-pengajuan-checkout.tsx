@@ -1,16 +1,15 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { useFormStatus } from "react-dom";
 import { AlertCircle } from "lucide-react";
+import { kirimTanpaReset } from "@/lib/kirim-tanpa-reset";
 import { kirimPengajuanCheckout, type PengajuanState } from "@/app/pengajuan/checkout/actions";
 import ExitSurveyFields from "@/components/exit-survey-fields";
 import { FlowButton } from "@/components/ui/flow-button";
 import { GlassDateField } from "@/components/ui/glass-calendar";
 import { hariIniWIB } from "@/lib/waktu";
 
-function SubmitButton() {
-  const { pending } = useFormStatus();
+function SubmitButton({ pending }: { pending: boolean }) {
   return (
     <FlowButton
       type="submit"
@@ -23,11 +22,11 @@ function SubmitButton() {
 }
 
 export default function FormPengajuanCheckout() {
-  const [state, action] = useActionState<PengajuanState, FormData>(kirimPengajuanCheckout, {});
+  const [state, action, mengirim] = useActionState<PengajuanState, FormData>(kirimPengajuanCheckout, {});
   const [tanggal, setTanggal] = useState("");
 
   return (
-    <form action={action} className="flex flex-col gap-5">
+    <form action={action} onSubmit={kirimTanpaReset(action)} className="flex flex-col gap-5">
       {state.error && (
         <p role="alert" className="flex items-start gap-2 rounded-md bg-red-100 p-4 t-body-sm text-red-600">
           <AlertCircle size={20} className="shrink-0" aria-hidden />
@@ -75,7 +74,7 @@ export default function FormPengajuanCheckout() {
 
       <ExitSurveyFields />
 
-      <SubmitButton />
+      <SubmitButton pending={mengirim} />
     </form>
   );
 }

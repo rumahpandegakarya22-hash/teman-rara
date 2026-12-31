@@ -1,7 +1,8 @@
 "use client";
 
-import { startTransition as startKirim, useActionState, useRef, useState, useTransition } from "react";
+import { useActionState, useRef, useState, useTransition } from "react";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { kirimTanpaReset } from "@/lib/kirim-tanpa-reset";
 import { cekKetersediaan, kirimPendaftaran, type KamarOpsi, type PendaftaranState } from "@/app/pendaftaran/actions";
 import { FileUploadCard } from "@/components/ui/file-upload-card";
 import { FlowButton } from "@/components/ui/flow-button";
@@ -165,13 +166,7 @@ export default function FormPendaftaran({
     <form
       ref={formRef}
       action={action}
-      // React 19 mengosongkan form sesudah action selesai, termasuk saat server menolak.
-      // Mengirim sendiri lewat onSubmit membuat isian dan berkas tetap ada.
-      onSubmit={(e) => {
-        e.preventDefault();
-        const data = new FormData(e.currentTarget);
-        startKirim(() => action(data));
-      }}
+      onSubmit={kirimTanpaReset(action)}
       className="flex flex-col gap-6"
     >
       <ProgressIndicator steps={LANGKAH} currentIndex={langkah} />
